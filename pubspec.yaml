@@ -1,0 +1,21 @@
+name: is_relayed_event_vocabulary
+description: >-
+  The relay wire: where a relayed event came from, what its relay recorded
+  of it, and the key it is decided once by, as every relay writes it and
+  the docking station reads it.
+version: 0.1.0
+repository: https://github.com/intersyntactic/relayed_event_vocabulary
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  checked_json: ^0.5.0
+  # An entry's kind and hash, from the leaf type package the logbook names
+  # them in (its hash from is_content_id under it).
+  is_logbook_format: ^0.1.0
+
+dev_dependencies:
+  analyzer: ^14.7.0
+  lints: ^6.1.0
+  test: ^1.25.0
