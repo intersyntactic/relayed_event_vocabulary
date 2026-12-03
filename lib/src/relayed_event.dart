@@ -11,7 +11,8 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:checked_json/checked_json.dart'
     show decodeJsonRefusingDuplicateKeysAndUnsafeIntegers;
-import 'package:is_logbook_format/is_logbook_format.dart' show Kind, ObjectId;
+import 'package:is_content_id/is_content_id.dart' show ObjectId;
+import 'package:is_logbook_format/is_logbook_format.dart' show Kind;
 
 /// Where relayed events come from, such as `teams`: a lowercase letter, then
 /// lowercase letters, digits and `-`, as an address in an external system

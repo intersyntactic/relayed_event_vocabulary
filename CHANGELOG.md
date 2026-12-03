@@ -15,5 +15,6 @@ relay recorded can't be changed under the entry that names it.
 - `encodeRelayedEvent`, the kind and body a relay records.
 - `EventKey`, one event's key within its address.
 
-Depends on checked_json and the leaf type packages is_logbook_format and
-is_content_id, for an entry's kind and hash.
+Depends on checked_json and the leaf type packages is_logbook_format ^0.2.0
+(an entry's kind) and is_content_id ^0.2.0 (its hash, imported directly since
+is_logbook_format 0.2.0 no longer re-exports it).

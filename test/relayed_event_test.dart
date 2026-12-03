@@ -6,7 +6,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
-import 'package:is_logbook_format/is_logbook_format.dart' show Kind, ObjectId;
+import 'package:is_content_id/is_content_id.dart' show ObjectId;
+import 'package:is_logbook_format/is_logbook_format.dart' show Kind;
 import 'package:test/test.dart';
 
 final _entry = ObjectId.parse('a' * 64)!;
