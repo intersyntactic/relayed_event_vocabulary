@@ -64,6 +64,14 @@ void main() {
     },
   );
 
+  test('what a relay recorded cannot be changed through the event', () {
+    final (kind, body) = encodeRelayedEvent(_teams, at: _at, bytes: _bytes);
+    final event = RelayedEvent.read(_entry, kind, body)!;
+    expect(() => event.bytes[0] = 0, throwsUnsupportedError);
+    expect(() => event.bytes.fillRange(0, 1, 0), throwsUnsupportedError);
+    expect(event.bytes, _bytes);
+  });
+
   test('a body naming its own source is refused, whatever it names', () {
     final good = {'at': _at.toIso8601String(), 'bytes': base64Encode(_bytes)};
     for (final json in [

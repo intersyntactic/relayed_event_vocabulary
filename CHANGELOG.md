@@ -3,8 +3,10 @@ is published from.
 
 ## 0.1.0
 
-The relay wire, moved out of is_docking_station_api 0.18.0 unchanged, so a
-relay depends on this alone:
+The relay wire, moved out of is_docking_station_api 0.18.0, so a relay
+depends on this alone. Its wire is unchanged; one thing is stricter:
+`RelayedEvent.bytes` is now a view no one can write through, so what a
+relay recorded can't be changed under the entry that names it.
 
 - `RelayedEventSource`, where an event came from, and the kind its relay
   records it as, `<source>-event`.

@@ -85,6 +85,7 @@ final class RelayedEvent {
   /// What the source's relay recorded of the event: the bytes as they came,
   /// or the fields its translator reads, where the rest can carry
   /// credentials. Only that source's translator knows which, and reads them.
+  /// A view no one can write through, so they stay what [entry] recorded.
   final Uint8List bytes;
 
   /// The event recorded at [entry], from its [kind] and [body] as the relay
@@ -112,7 +113,12 @@ final class RelayedEvent {
         return null;
       }
       if (when == null) return null;
-      return RelayedEvent._(entry: entry, at: when, source: source, bytes: raw);
+      return RelayedEvent._(
+        entry: entry,
+        at: when,
+        source: source,
+        bytes: raw.asUnmodifiableView(),
+      );
     }
     return null;
   }
