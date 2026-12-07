@@ -1,6 +1,12 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.3.0
+
+- Requires is_logbook_format ^0.4.0. Nothing this package exports changes;
+  the major-range move of a dependency is what makes this breaking, since a
+  package taking both can only resolve one is_logbook_format.
+
 ## 0.2.0
 
 - Requires is_logbook_format ^0.3.0. Nothing this package exports changes;
