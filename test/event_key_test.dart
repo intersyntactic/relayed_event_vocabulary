@@ -11,6 +11,9 @@ void main() {
       'chat|1700000000.123',
       '19:abc@thread.v2;msg=1',
       'message:${'x' * 592}',
+      'wamid.HBgLNjE0MDA+/=_-',
+      'reaction:T0ABC:C%00e9',
+      String.fromCharCodes([for (var c = 0x21; c <= 0x7e; c++) c]),
     ]) {
       expect(EventKey.parse(s)?.value, s, reason: s);
     }
@@ -39,13 +42,15 @@ void main() {
   });
 
   test('a key longer than 600 characters is refused', () {
-    expect(EventKey.parse('k' * 600), isNotNull);
+    expect(EventKey.parse('k' * 600)?.value, 'k' * 600);
     expect(EventKey.parse('k' * 601), isNull);
   });
 
   test('two keys with the same text are the same key', () {
     expect(EventKey.parse('k'), EventKey.parse('k'));
     expect(EventKey.parse('k').hashCode, EventKey.parse('k').hashCode);
-    expect(EventKey.parse('k'), isNot(EventKey.parse('K')));
+    final upper = EventKey.parse('K');
+    expect(upper, isNotNull);
+    expect(EventKey.parse('k'), isNot(upper));
   });
 }
