@@ -1,6 +1,13 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.6.0
+
+- `EventKey.parse` accepts only 1 to 600 printable ASCII characters (`!` to
+  `~`), where it accepted any non-empty text with no whitespace. Control,
+  bidi and other invisible characters, non-ASCII text and keys longer than
+  600 characters are now null.
+
 ## 0.5.0
 
 - Requires checked_json ^0.6.0. Nothing this package exports changes, and

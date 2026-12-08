@@ -150,9 +150,14 @@ final class EventKey {
   /// The key, as text.
   final String value;
 
-  /// [s] as an event key; null when empty or with whitespace.
-  static EventKey? parse(String s) =>
-      s.isNotEmpty && !s.contains(RegExp(r'\s')) ? EventKey._(s) : null;
+  /// [s] as an event key; null unless it is 1 to 600 printable ASCII
+  /// characters, `!` to `~`. A key is built from ids the sender supplies, so
+  /// this keeps control, bidi and other invisible characters, and text of
+  /// any size, out of everything that stores or prints it. 600 fits a kind
+  /// prefix before a 512-character id.
+  static EventKey? parse(String s) => _key.hasMatch(s) ? EventKey._(s) : null;
+
+  static final _key = RegExp(r'^[\x21-\x7e]{1,600}$');
 
   @override
   bool operator ==(Object other) => other is EventKey && other.value == value;
