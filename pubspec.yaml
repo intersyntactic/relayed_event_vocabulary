@@ -3,7 +3,7 @@ description: >-
   The relay wire: where a relayed event came from, what its relay recorded
   of it, and the key it is decided once by, as every relay writes it and
   the docking station reads it.
-version: 0.5.0
+version: 0.6.0
 repository: https://github.com/intersyntactic/relayed_event_vocabulary
 
 environment:
