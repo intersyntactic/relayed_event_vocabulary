@@ -3,6 +3,9 @@ is published from.
 
 ## 0.9.0
 
+- Requires is_logbook_format ^0.9.0. `RelayedEventSource.kind` is now a
+  `SenderWritableKind`, since a relay writes it; no kind only the logbook
+  service writes ends in `-event`.
 - A relay records one entry per delivery, of kind `<source>-event` as
   before, whose body is a head line, a learnt line, then the evidence:
   `{"receivedAt", "translations"}`, then what the translator learnt as one

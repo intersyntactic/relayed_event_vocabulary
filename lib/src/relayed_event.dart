@@ -4,7 +4,8 @@ library;
 
 import 'dart:typed_data' show Uint8List;
 
-import 'package:is_logbook_format/is_logbook_format.dart' show Kind;
+import 'package:is_logbook_format/is_logbook_format.dart'
+    show Kind, SenderWritableKind;
 
 /// Where relayed events come from, such as `teams`: a lowercase letter, then
 /// lowercase letters, digits and `-`, as an address in an external system
@@ -31,8 +32,9 @@ final class RelayedEventSource {
     return parse(name.substring(0, name.length - _suffix.length));
   }
 
-  /// The kind its relay records each event as.
-  Kind get kind => Kind.parse('$value$_suffix')!;
+  /// The kind its relay records each delivery as, one a sender may write:
+  /// no kind only the logbook service writes ends in `-event`.
+  SenderWritableKind get kind => Kind.parse('$value$_suffix')!;
 
   static final _name = RegExp(r'^[a-z][a-z0-9-]*$');
   static const _suffix = '-event';
