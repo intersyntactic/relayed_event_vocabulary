@@ -17,6 +17,12 @@ is published from.
   that decodes other fields keeps its own enum implementing
   `RefusablePart`. is_docking_station_api's single `RefusedPart` enum is
   split in two this way.
+- Three narrow libraries for code that must not load a decoder of what
+  strangers sent, such as a follower of trajectories:
+  `translated_event_case.dart` (`TranslatedEventCase`, now public),
+  `call_settings.dart` and `refusal.dart`. None reaches the translated
+  event's decoder or the relayed event's, and a test walks their imports to
+  hold that.
 - Requires is_annotation_shapes ^0.8.0, is_conversation_vocabulary ^0.11.0,
   is_model_vocabulary ^0.7.0 and is_shapes ^0.8.0, and is_content_id
   ^0.2.1.
