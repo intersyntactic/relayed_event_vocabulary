@@ -1,6 +1,26 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.8.0
+
+- Takes in the translated event from is_docking_station_api 0.30.0,
+  unchanged in shape and wire: `TranslatesRelayedEvents`, `StepTaken` and
+  its cases, `TranslatedEvent` and its cases, `WhetherForTheAgent`,
+  `WhetherSaidByAPerson`, `encodeTranslatedEvent`, `decodeTranslatedEvent`
+  and `translatedEventNodeShapes`. Also `HowCallSettingsWereChosen` and its
+  cases, and `encodeCallSettings` and `decodeCallSettings`, which a
+  translated event's settings choice carries.
+- Takes in the refusal mechanism: `RefusalHoldingNoSentText`, `refused`,
+  `parsedOrRefused` and `replacingForeignRefusal`, now typed on
+  `RefusablePart`, an interface only an enum can implement.
+  `TranslatedEventPart` names the parts of a translated event; a package
+  that decodes other fields keeps its own enum implementing
+  `RefusablePart`. is_docking_station_api's single `RefusedPart` enum is
+  split in two this way.
+- Requires is_annotation_shapes ^0.8.0, is_conversation_vocabulary ^0.11.0,
+  is_model_vocabulary ^0.7.0 and is_shapes ^0.8.0, and is_content_id
+  ^0.2.1.
+
 ## 0.7.0
 
 - Requires is_logbook_format ^0.6.0. Nothing this package exports changes;

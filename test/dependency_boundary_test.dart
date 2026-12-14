@@ -36,6 +36,7 @@ bool _allowedPackage(String name) =>
       'is_shapes',
       'is_content_id',
       'is_logbook_format',
+      'is_annotation_shapes',
     }.contains(name);
 
 /// The Dart libraries that only compute: text, JSON and bytes, no I/O.
