@@ -60,10 +60,16 @@ abstract interface class TranslatesRelayedEvents<S, L> {
   /// it.
   ///
   /// [Unreadable] is how it says it can't read [event]. A throw is a bug in
-  /// the translator, which the relay records as [Unreadable] too, so the
-  /// source's retry of the same bytes is decided once rather than refused
-  /// again.
+  /// the translator, which the relay records as [Unreadable] too, with
+  /// [nothingLearnt], so the source's retry of the same bytes is decided
+  /// once rather than refused again.
   (Translations, L) translate(S memory, RelayedEvent event);
+
+  /// What a delivery that taught nothing taught: what the relay records
+  /// when [translate] throws. [remember] leaves any memory as it was for
+  /// it, and [learntFromJson] reads it back, as [translatorContractBreaks]
+  /// checks.
+  L get nothingLearnt;
 
   /// [memory] after a delivery that taught [learnt].
   S remember(S memory, L learnt);

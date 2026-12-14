@@ -27,5 +27,6 @@ export 'src/relayed_translation.dart';
 export 'src/translated_event.dart';
 export 'src/translated_event_case.dart';
 export 'src/translated_event_wire.dart';
+export 'src/translator_contract.dart';
 export 'src/whether_for_the_agent.dart';
 export 'src/whether_said_by_a_person.dart';

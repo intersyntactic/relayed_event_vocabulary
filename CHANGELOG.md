@@ -22,6 +22,10 @@ is published from.
   with `translate(S, RelayedEvent) -> (Translations, L)`, and moves its
   memory only by `remember(S, L)`, over the learnt lines the logbook hands
   back. `learntFromJson` and `learntToJson` are the translator's own.
+  `nothingLearnt` is what a relay records when `translate` throws, and
+  `translatorContractBreaks` checks that every learnt value reads back
+  through the entry and that `nothingLearnt` leaves the start as it was;
+  each translator's tests expect it to find none.
   `step`, `StepTaken`, `EventTranslated`, `EventUnreadable` and
   `TranslatorBehindRelay` are gone.
 - `Translation` is `Translated(AddressedEvent)`, `NothingToAdmit` or
