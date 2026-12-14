@@ -19,7 +19,8 @@ import 'dart:typed_data' show BytesBuilder, Uint8List;
 
 import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
-import 'package:is_logbook_format/is_logbook_format.dart' show Kind;
+import 'package:is_logbook_format/is_logbook_format.dart'
+    show Kind, SenderWritableKind;
 
 import 'delivery_lines.dart';
 import 'relayed_event.dart';
@@ -67,7 +68,7 @@ final class RelayedDelivery {
 /// The entry a relay records for [event], translated as [translations],
 /// having taught its translator [learnt]: its kind, `<source>-event`, and
 /// its body, as [RelayedDelivery.read] reads it back.
-(Kind, Uint8List) encodeRelayedDelivery(
+(SenderWritableKind, Uint8List) encodeRelayedDelivery(
   RelayedEvent event, {
   required Translations translations,
   required JsonObject learnt,
