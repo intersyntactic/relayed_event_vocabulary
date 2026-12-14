@@ -4,7 +4,7 @@ description: >-
   recorded of it, the key it is decided once by, and its translation into
   the docking station's terms, as every relay writes it and the docking
   station reads it.
-version: 0.8.0
+version: 0.9.0
 repository: https://github.com/intersyntactic/relayed_event_vocabulary
 
 environment:
@@ -17,7 +17,7 @@ dependencies:
   # An entry's hash and kind, from the leaf type packages the logbook names
   # them in.
   is_content_id: ^0.2.1
-  is_logbook_format: ^0.6.0
+  is_logbook_format: ^0.9.0
   # What people said and where replies go, declared there alone, so every
   # package shares one type.
   is_conversation_vocabulary: ^0.11.0

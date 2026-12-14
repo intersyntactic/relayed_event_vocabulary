@@ -1,6 +1,45 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.9.0
+
+- Requires is_logbook_format ^0.9.0. `RelayedEventSource.kind` is now a
+  `SenderWritableKind`, since a relay writes it; no kind only the logbook
+  service writes ends in `-event`.
+- A relay records one entry per delivery, of kind `<source>-event` as
+  before, whose body is a head line, a learnt line, then the evidence:
+  `{"receivedAt", "translations"}`, then what the translator learnt as one
+  JSON object, then the bytes the relay keeps, raw. `encodeRelayedDelivery`
+  writes it.
+- Three readers, each reading only as far as it needs:
+  `RelayedTranslation.read` the head (the docking station), which never
+  reaches the learnt line or the evidence; `readRelayedLearnt` the learnt
+  line (a relay rebuilding its memory), which steps over the head without
+  parsing it; `RelayedDelivery.read` all of it (a checker). The head and
+  the learnt line are read strictly: an unknown or missing key, a line
+  that isn't one JSON object, or a head with no line end is a
+  `RefusalHoldingNoSentText` naming a `RelayedDeliveryPart`.
+- Two narrow libraries, `relayed_translation.dart` and
+  `relayed_learning.dart`, with a test walking each one's imports.
+- `TranslatesRelayedEvents<S, L>` translates a delivery once, at receipt,
+  with `translate(S, RelayedEvent) -> (Translations, L)`, and moves its
+  memory only by `remember(S, L)`, over the learnt lines the logbook hands
+  back. `learntFromJson` and `learntToJson` are the translator's own.
+  `nothingLearnt` is what a relay records when `translate` throws, and
+  `translatorContractBreaks` checks that every learnt value reads back
+  through the entry and that `nothingLearnt` leaves the start as it was;
+  each translator's tests expect it to find none.
+  `step`, `StepTaken`, `EventTranslated`, `EventUnreadable` and
+  `TranslatorBehindRelay` are gone.
+- `Translation` is `Translated(AddressedEvent)`, `NothingToAdmit` or
+  `Unreadable`, and `Translations` is one or more of them, in a delivery's
+  order. `TranslatedEvent` is gone; `AddressedEvent` is the root of the
+  translated event's cases.
+- `RelayedEvent` is the delivery as a translator reads it, with a public
+  constructor: `source`, `receivedAt` (the relay's own clock, in UTC; was
+  `at`) and `bytes`. It no longer names an entry. `RelayedEvent.read` and
+  `encodeRelayedEvent` are gone.
+
 ## 0.8.0
 
 - Takes in the translated event from is_docking_station_api 0.30.0,

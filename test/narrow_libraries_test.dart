@@ -1,23 +1,40 @@
-// A follower of trajectories imports the narrow libraries so that it never
-// loads a decoder of what strangers sent. These hold that each one reaches,
-// through every import and export in this package, neither decoder.
+// Each narrow library is imported by code that must not load some reader:
+// a follower of trajectories none, the docking station no reader past a
+// delivery's head, a relay none but its learnt line's. These walk every
+// import, export and part in this package to hold that.
 import 'dart:io';
 
 import 'package:test/test.dart';
 
 import 'dependency_boundary_test.dart' show directiveUris;
 
-/// The libraries made for code that must not load a stranger's decoder.
-const _narrowLibraries = [
-  'lib/translated_event_case.dart',
-  'lib/call_settings.dart',
-  'lib/refusal.dart',
-];
-
-/// The files in this package that decode what strangers sent.
+/// The files in this package that decode text a stranger's bytes became:
+/// a translated event, a delivery's head, its learnt line, its evidence.
 const _decoders = {
   'lib/src/translated_event_wire.dart',
-  'lib/src/relayed_event.dart',
+  'lib/src/delivery_lines.dart',
+  'lib/src/relayed_translation.dart',
+  'lib/src/relayed_learning.dart',
+  'lib/src/relayed_delivery.dart',
+};
+
+/// Each narrow library, and the files it must never reach.
+final _mustNotReach = <String, Set<String>>{
+  // For a follower of trajectories, which decodes nothing a stranger sent.
+  'lib/translated_event_case.dart': _decoders,
+  'lib/call_settings.dart': _decoders,
+  'lib/refusal.dart': _decoders,
+  // For the docking station, which reads a delivery's head alone.
+  'lib/relayed_translation.dart': {
+    'lib/src/relayed_learning.dart',
+    'lib/src/relayed_delivery.dart',
+  },
+  // For a relay rebuilding its memory, which reads the learnt line alone.
+  'lib/relayed_learning.dart': {
+    'lib/src/translated_event_wire.dart',
+    'lib/src/relayed_translation.dart',
+    'lib/src/relayed_delivery.dart',
+  },
 };
 
 /// Every file in this package [start] reaches by import, export or part,
@@ -45,16 +62,28 @@ Set<String> _reached(String start) {
 }
 
 void main() {
-  for (final library in _narrowLibraries) {
-    test('$library reaches no decoder of what strangers sent', () {
-      expect(_reached(library).intersection(_decoders), isEmpty);
+  for (final MapEntry(key: library, value: forbidden)
+      in _mustNotReach.entries) {
+    test('$library reaches none of $forbidden', () {
+      expect(_reached(library).intersection(forbidden), isEmpty);
     });
   }
 
-  test('the walk finds the decoders from the whole package\'s library', () {
+  test('the walk finds every reader from the whole package\'s library', () {
     expect(
       _reached('lib/is_relayed_event_vocabulary.dart'),
       containsAll(_decoders),
+    );
+  });
+
+  test('the station\'s and the relay\'s libraries reach their own reader', () {
+    expect(
+      _reached('lib/relayed_translation.dart'),
+      contains('lib/src/relayed_translation.dart'),
+    );
+    expect(
+      _reached('lib/relayed_learning.dart'),
+      contains('lib/src/relayed_learning.dart'),
     );
   });
 }

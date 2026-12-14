@@ -2,13 +2,16 @@
 // message ends up in logs. These hold that no refusal repeats it: by where
 // refusals are built and passed on, and by planting a marker in each place a
 // sender writes and finding it in no refusal.
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart' show Token;
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:checked_json/checked_json.dart' show JsonObject;
+import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:test/test.dart';
 
@@ -278,6 +281,20 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
   }
 }
 
+final _entry = ObjectId.parse('a' * 64)!;
+final _kind = RelayedEventSource.parse('teams')!.kind;
+final _head = encodeDeliveryHead(
+  DateTime.utc(2026, 12, 14),
+  Translations.one(const NothingToAdmit()),
+);
+
+/// [head] as a delivery's head line, read as the docking station reads it.
+RelayedTranslation? _readHead(JsonObject head) => RelayedTranslation.read(
+  _entry,
+  _kind,
+  Uint8List.fromList(utf8.encode('${jsonEncode(head)}\n{}\n')),
+);
+
 const _sent = 'SENT-TEXT-7f3a';
 
 /// The message of what [decode] throws; null when it reads.
@@ -523,6 +540,41 @@ void main() {
           settings.withFields({
             'settings': settingsField.withFields({_sent: 1}),
           }),
+        ),
+      ),
+      'delivery head key': _refusal(
+        () => _readHead(_head.withFields({_sent: 1})),
+      ),
+      'delivery received at': _refusal(
+        () => _readHead(_head.withFields({'receivedAt': _sent})),
+      ),
+      'delivery translation word': _refusal(
+        () => _readHead(
+          _head.withFields({
+            'translations': [_sent],
+          }),
+        ),
+      ),
+      'delivery translated event': _refusal(
+        () => _readHead(
+          _head.withFields({
+            'translations': [
+              translated.withFields({'case': _sent}),
+            ],
+          }),
+        ),
+      ),
+      'delivery head not JSON': _refusal(
+        () => RelayedTranslation.read(
+          _entry,
+          _kind,
+          Uint8List.fromList(utf8.encode('{"$_sent"\n{}\n')),
+        ),
+      ),
+      'delivery learnt line': _refusal(
+        () => readRelayedLearnt(
+          _kind,
+          Uint8List.fromList(utf8.encode('${jsonEncode(_head)}\n["$_sent"]\n')),
         ),
       ),
     };
