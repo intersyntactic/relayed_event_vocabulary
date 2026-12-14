@@ -1,14 +1,13 @@
-/// The translation contract: what a module gives the docking station, and all
-/// it gives.
+/// The translation contract: what a relay's translator makes of each
+/// delivery, and all it makes.
 ///
-/// A module takes part only by describing. The docking station hands its
-/// [TranslatesRelayedEvents] every event from the module's relay, in the
-/// logbook's order, and for each the translator says what it is in the
-/// docking station's terms: a [TranslatedEvent]. The docking station never
-/// reads a module's bytes itself, and the module never learns which
-/// trajectory anything went to.
+/// A relay runs its source's [TranslatesRelayedEvents] on each delivery it
+/// takes in and records the delivery, its [Translations] and what the
+/// translator learnt from it as one entry. The docking station reads only
+/// the translations, and never the bytes a stranger sent.
 library;
 
+import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_annotation_shapes/is_annotation_shapes.dart'
     show VerdictOnShownMessage;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
@@ -28,113 +27,103 @@ import 'relayed_event.dart' show EventKey, RelayedEvent, RelayedEventSource;
 import 'whether_for_the_agent.dart';
 import 'whether_said_by_a_person.dart';
 
-/// A module's translator of its relay's events into the docking station's
-/// terms: one [StepTaken] per event, carrying state from one event to the
-/// next. The docking station starts from [start] and calls [step] with each
-/// event from [source], in the logbook's order, keeping only the state an
-/// [EventTranslated] returns.
+/// A source's translator of its relay's deliveries into the docking
+/// station's terms, with a memory of earlier deliveries in [S] and what one
+/// delivery taught it in [L].
 ///
-/// [S] is the module's own, and the docking station never looks inside it. It
-/// is there for what a translation needs from earlier events: a quote's
-/// author, the message an edit or delete is of, who an earlier join brought
-/// in. On every start the docking station steps again from the logbook's
-/// beginning, already-admitted events included, so [step] must give the
-/// same answer for the same events in the same order, and must not change
-/// the state it is given.
+/// [translate] runs once, when the relay takes a delivery in. Its memory
+/// moves on only through [remember], which the relay calls with each
+/// entry's [L] as the logbook hands its own kind back, from [start], live
+/// and on catching up alike. So the memory is a fold over the log in log
+/// order, and the bytes a stranger sent are parsed once, at receipt, and
+/// never replayed.
 ///
-/// An event translated to an address and key already translated, as a
-/// redelivery is, is still translated, but the docking station discards the
-/// state [step] returns for it and keeps the state before. So a redelivery
-/// never steps the state back past what came between it and the first.
-abstract interface class TranslatesRelayedEvents<S> {
-  /// The [RelayedEvent.source] whose events this translates.
+/// [S] and [L] are the translator's own, and no one else looks inside them.
+/// [S] is there for what a translation needs from earlier deliveries: a
+/// quote's author, the message an edit is of, the threads the bot posted
+/// in. Anything a later translation needs goes in [L], including what
+/// [translate] learnt from its own delivery's translation.
+abstract interface class TranslatesRelayedEvents<S, L> {
+  /// The source whose deliveries this translates.
   RelayedEventSource get source;
 
-  /// The state before any event.
+  /// The memory before any delivery.
   S get start;
 
-  /// [event] translated, after every earlier one from [source] has been. A
-  /// pure function of [state] and [event]: a throw is a bug in the
-  /// translator, never how it says it can't read an event.
-  StepTaken<S> step(S state, RelayedEvent event);
+  /// [event] translated against [memory], and what it taught. A pure
+  /// function of its arguments, which never changes [memory].
+  ///
+  /// A translator that needs what [event] teaches to translate [event]
+  /// itself, as Teams names a person quoting themselves the first time the
+  /// logbook hears of them, applies its own [L] to [memory] before
+  /// translating, and still returns that [L], since [memory] does not keep
+  /// it.
+  ///
+  /// [Unreadable] is how it says it can't read [event]. A throw is a bug in
+  /// the translator, which the relay records as [Unreadable] too, so the
+  /// source's retry of the same bytes is decided once rather than refused
+  /// again.
+  (Translations, L) translate(S memory, RelayedEvent event);
+
+  /// [memory] after a delivery that taught [learnt].
+  S remember(S memory, L learnt);
+
+  /// [json] read back as [learntToJson] wrote it; null for anything else.
+  L? learntFromJson(JsonObject json);
+
+  /// [learnt] as the entry's learnt line holds it.
+  JsonObject learntToJson(L learnt);
 }
 
-/// What [TranslatesRelayedEvents.step] made of one event: translated
-/// ([EventTranslated]), a body this translator will never read
-/// ([EventUnreadable]), or one only a newer translator can read
-/// ([TranslatorBehindRelay]).
-sealed class StepTaken<S> {
-  const StepTaken();
+/// What a translator made of one item of a delivery: an event to decide
+/// ([Translated]), nothing to admit ([NothingToAdmit]), or bytes it can't
+/// read ([Unreadable]).
+sealed class Translation {
+  const Translation();
 }
 
-/// The event translated, and the state after it.
-final class EventTranslated<S> extends StepTaken<S> {
-  const EventTranslated(this.state, this.event);
+/// An event the docking station decides once.
+final class Translated extends Translation {
+  const Translated(this.event);
 
-  final S state;
-
-  final TranslatedEvent event;
+  final AddressedEvent event;
 }
 
-/// The event's body is bytes this translator's version of the wire doesn't
-/// read. It is decided once, not admitted, like [NothingToAdmit], and the
-/// state stays as it was, since the translator read nothing. It carries no
-/// reason, so nothing of the body can reach the logbook through it.
-///
-/// A translator reads one version of its source's wire, and a change of
-/// version starts a new logbook lifetime, so every event in a log is on
-/// that version. An event on an older one means a translator was deployed
-/// ahead of its relay, and since this answer is final, that message is lost.
-final class EventUnreadable<S> extends StepTaken<S> {
-  const EventUnreadable();
-}
-
-/// The event names a version of its source's wire, [eventVersion], newer
-/// than the one this translator reads, [readsVersion]: a newer translator
-/// can read it, so nothing may decide it yet. Whoever steps the translator
-/// stops at this event and keeps no state for it. It catches a newer relay
-/// deployed into a lifetime whose translator reads an older version.
-final class TranslatorBehindRelay<S> extends StepTaken<S> {
-  const TranslatorBehindRelay._(this.readsVersion, this.eventVersion);
-
-  /// A translator reading [readsVersion] behind an event at [eventVersion];
-  /// null unless [eventVersion] is the newer. An event on an older version
-  /// is [EventUnreadable].
-  static TranslatorBehindRelay<S>? of<S>({
-    required int readsVersion,
-    required int eventVersion,
-  }) => eventVersion > readsVersion
-      ? TranslatorBehindRelay._(readsVersion, eventVersion)
-      : null;
-
-  /// The version of the wire this translator reads.
-  final int readsVersion;
-
-  /// The version the event says it is.
-  final int eventVersion;
-}
-
-/// What one event is: something said ([MessageSaid]), a change to an
-/// earlier message ([MessageChanged]), an address joined
-/// ([ActorsJoinedAddress]), a person's verdict on something the agent showed
-/// ([ShownMessageJudged]), a person choosing a trajectory's call settings
-/// ([PersonChoseCallSettings]), a person asking to close a trajectory
-/// ([PersonAskedToCloseTrajectory]), or nothing to admit ([NothingToAdmit]).
-sealed class TranslatedEvent {
-  const TranslatedEvent();
-}
-
-/// Nothing to admit: a typing indicator, a reaction the module does not
-/// carry, an activity it cannot read.
-final class NothingToAdmit extends TranslatedEvent {
+/// Nothing to admit: a typing indicator, a reaction the source does not
+/// carry, the bot's own echo.
+final class NothingToAdmit extends Translation {
   const NothingToAdmit();
+}
+
+/// Bytes this translator does not read. It carries no reason, so nothing of
+/// the delivery reaches the docking station through it.
+final class Unreadable extends Translation {
+  const Unreadable();
+}
+
+/// One or more [Translation]s, one for each item of a delivery, in the
+/// delivery's order. A delivery whose envelope can't be read is one
+/// [Unreadable], since its items can't be counted.
+final class Translations {
+  const Translations._(this.items);
+
+  /// A delivery of one item.
+  Translations.one(Translation translation)
+    : this._(List.unmodifiable([translation]));
+
+  /// [items] in order; null when there are none.
+  static Translations? of(List<Translation> items) =>
+      items.isEmpty ? null : Translations._(List.unmodifiable(items));
+
+  /// The translations, in the delivery's order, never empty.
+  final List<Translation> items;
 }
 
 /// An event at an address, under a key: what the docking station decides
 /// once. Either an [AdmissibleEvent], which goes under a trajectory, or a
 /// [PersonAskedToCloseTrajectory], which closes one and is admitted under
 /// none.
-sealed class AddressedEvent extends TranslatedEvent {
+sealed class AddressedEvent {
   const AddressedEvent({
     required this.addressInExternalSystem,
     required this.containingAddress,
