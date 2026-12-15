@@ -156,10 +156,11 @@ sealed class AddressedEvent {
   /// sign-in the bot is: those belong to whoever keeps the pools.
   final ActorId? addressedTo;
 
-  /// Where replies to it go, such as a Teams conversation's activities on the
-  /// Bot Connector that sent it, or null when the module can't name one. The
-  /// module vouches for it, as the external system verified the event; the
-  /// airlock grants a trajectory's replies to the one its start entry names.
+  /// Where the agent's posts in answer to it go, such as a Teams
+  /// conversation's activities on the Bot Connector that sent it, or null
+  /// when the module can't name one. The module vouches for it, as the
+  /// external system verified the event; the airlock grants a trajectory's
+  /// posts to the one its start entry names.
   final ReplyEndpoint? replyEndpoint;
 
   /// Who it comes from, or null for no one the module can name.
@@ -393,12 +394,12 @@ final class PersonChoseCallSettings extends EventAboutEarlierMessage {
   SourceMessageId get earlierMessage => on;
 }
 
-/// [from] asked to close [trajectory], on [message], a reply the agent sent
-/// in it, such as the Close in a Teams reply card's menu. Anyone at the
-/// address may ask, and nothing of it goes to the agent.
+/// [from] asked to close [trajectory], on [message], a post the agent sent
+/// in it, such as the Close in the menu of a Teams card the agent posted.
+/// Anyone at the address may ask, and nothing of it goes to the agent.
 ///
-/// [trajectory] is the one [message] was sent in, as the reply itself
-/// carries it, so a close on an old reply closes that reply's trajectory,
+/// [trajectory] is the one [message] was sent in, as the post itself
+/// carries it, so a close on an old post closes that post's trajectory,
 /// never whichever is open at the address now. The person's client sends it
 /// back, so it is not vouched for: the docking station closes it only when
 /// it is the trajectory open at [addressInExternalSystem], which anyone
@@ -423,6 +424,6 @@ final class PersonAskedToCloseTrajectory extends AddressedEvent {
   /// The message the person picked the close on, as it was sent.
   final SourceMessageId message;
 
-  /// The trajectory [message] was sent in, as the reply carries it.
+  /// The trajectory [message] was sent in, as the post carries it.
   final TrajectoryId trajectory;
 }

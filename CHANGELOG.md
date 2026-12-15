@@ -17,6 +17,14 @@ is published from.
   "newer" for "broken". Null still means a kind that is no relayed
   delivery's.
 - `decodeDeliveryHead` is no longer public.
+- `WhetherForTheAgent`: `repliesToTheAgent` is gone. Its Slack half, a
+  message in a thread the agent posted in, is the docking station's to
+  decide from its open trajectories. Its WhatsApp half is the new
+  `quotesAPostOfTheAgents` (`quotes-a-post-of-the-agents`): the message
+  quotes, or is the platform's own reply to, a message the agent's
+  account posted. `neitherMentionsNorRepliesToTheAgent` is now
+  `notForTheAgent` (`not-for-the-agent`). The agent's own message is a
+  post, never a reply, in the docs too.
 
 ## 0.9.0
 

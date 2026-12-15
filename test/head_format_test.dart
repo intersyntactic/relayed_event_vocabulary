@@ -216,9 +216,9 @@ const _firstFormat = <String, Object?>{
   "forTheAgent": [
     "every-message-here-is-for-the-agent",
     "mentions-the-agent",
-    "neither-mentions-nor-replies-to-the-agent",
+    "not-for-the-agent",
     "not-known",
-    "replies-to-the-agent",
+    "quotes-a-post-of-the-agents",
   ],
   "byAPerson": ["not-known", "said-by-a-bot", "said-by-a-person"],
   "how": ["accepted", "chosenFromMenuInMessage", "chosenInDialog"],

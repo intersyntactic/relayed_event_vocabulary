@@ -67,7 +67,15 @@ void main() {
         expect(_saidBack(saidWith(forTheAgent: value)).forTheAgent, value);
       }
     });
-    _refusedWhenMissingOr('forTheAgent', ['mentioned', '', true, null]);
+    _refusedWhenMissingOr('forTheAgent', [
+      'mentioned',
+      '',
+      true,
+      null,
+      // Values no relay may write any more.
+      'replies-to-the-agent',
+      'neither-mentions-nor-replies-to-the-agent',
+    ]);
   });
 
   group('whether a person or a bot said something', () {
