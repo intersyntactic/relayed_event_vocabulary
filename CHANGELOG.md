@@ -25,6 +25,11 @@ is published from.
   account posted. `neitherMentionsNorRepliesToTheAgent` is now
   `notForTheAgent` (`not-for-the-agent`). The agent's own message is a
   post, never a reply, in the docs too.
+- A translated event's `replyEndpoint` field is `conversationEndpoint`, on
+  the wire and as `AddressedEvent.conversationEndpoint`; its refusal part is
+  `TranslatedEventPart.conversationEndpoint`. Its type is still
+  is_conversation_vocabulary's `ReplyEndpoint`, whose own rename changes no
+  byte of a head.
 
 ## 0.9.0
 

@@ -506,10 +506,10 @@ void main() {
           }),
         ),
       ),
-      'event reply endpoint': _refusal(
+      'event conversation endpoint': _refusal(
         () => decodeTranslatedEvent(
           translated.withFields({
-            'replyEndpoint': {_sent: 1},
+            'conversationEndpoint': {_sent: 1},
           }),
         ),
       ),

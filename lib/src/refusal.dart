@@ -26,7 +26,7 @@ enum TranslatedEventPart implements RefusablePart {
   addressInExternalSystem('addressInExternalSystem', 'an address'),
   containingAddress('containingAddress', 'an address'),
   addressedTo('addressedTo', 'an actor'),
-  replyEndpoint('replyEndpoint', 'a reply endpoint'),
+  conversationEndpoint('conversationEndpoint', 'a conversation endpoint'),
   key('key', 'an event key'),
   from('from', 'an actor'),
   message('message', 'a source message id'),

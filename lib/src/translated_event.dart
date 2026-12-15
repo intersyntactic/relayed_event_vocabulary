@@ -134,7 +134,7 @@ sealed class AddressedEvent {
     required this.addressInExternalSystem,
     required this.containingAddress,
     required this.addressedTo,
-    required this.replyEndpoint,
+    required this.conversationEndpoint,
     required this.key,
   });
 
@@ -161,7 +161,7 @@ sealed class AddressedEvent {
   /// when the module can't name one. The module vouches for it, as the
   /// external system verified the event; the airlock grants a trajectory's
   /// posts to the one its start entry names.
-  final ReplyEndpoint? replyEndpoint;
+  final ReplyEndpoint? conversationEndpoint;
 
   /// Who it comes from, or null for no one the module can name.
   ActorId? get from;
@@ -179,7 +179,7 @@ sealed class AdmissibleEvent extends AddressedEvent {
     required super.addressInExternalSystem,
     required super.containingAddress,
     required super.addressedTo,
-    required super.replyEndpoint,
+    required super.conversationEndpoint,
     required super.key,
   });
 }
@@ -197,7 +197,7 @@ final class MessageSaid extends AdmissibleEvent {
     required super.addressInExternalSystem,
     required super.containingAddress,
     required super.addressedTo,
-    required super.replyEndpoint,
+    required super.conversationEndpoint,
     required super.key,
     required this.node,
     required this.conversationKind,
@@ -239,7 +239,7 @@ sealed class EventAboutEarlierMessage extends AdmissibleEvent {
     required super.addressInExternalSystem,
     required super.containingAddress,
     required super.addressedTo,
-    required super.replyEndpoint,
+    required super.conversationEndpoint,
     required super.key,
   });
 
@@ -258,7 +258,7 @@ final class MessageChanged extends EventAboutEarlierMessage {
     required super.addressInExternalSystem,
     required super.containingAddress,
     required super.addressedTo,
-    required super.replyEndpoint,
+    required super.conversationEndpoint,
     required this.from,
     required super.key,
     required this.message,
@@ -285,7 +285,7 @@ final class ActorsJoinedAddress extends AdmissibleEvent {
     required super.addressInExternalSystem,
     required super.containingAddress,
     required super.addressedTo,
-    required super.replyEndpoint,
+    required super.conversationEndpoint,
     required this.from,
     required super.key,
     required this.joiners,
@@ -303,7 +303,7 @@ final class ActorsJoinedAddress extends AdmissibleEvent {
     required AddressInExternalSystem addressInExternalSystem,
     required AddressInExternalSystem? containingAddress,
     required ActorId? addressedTo,
-    required ReplyEndpoint? replyEndpoint,
+    required ReplyEndpoint? conversationEndpoint,
     required ActorId? from,
     required EventKey key,
     required Iterable<ActorId> joiners,
@@ -314,7 +314,7 @@ final class ActorsJoinedAddress extends AdmissibleEvent {
       addressInExternalSystem: addressInExternalSystem,
       containingAddress: containingAddress,
       addressedTo: addressedTo,
-      replyEndpoint: replyEndpoint,
+      conversationEndpoint: conversationEndpoint,
       from: from,
       key: key,
       joiners: list,
@@ -335,7 +335,7 @@ final class ShownMessageJudged extends EventAboutEarlierMessage {
     required super.addressInExternalSystem,
     required super.containingAddress,
     required super.addressedTo,
-    required super.replyEndpoint,
+    required super.conversationEndpoint,
     required this.from,
     required super.key,
     required this.to,
@@ -369,7 +369,7 @@ final class PersonChoseCallSettings extends EventAboutEarlierMessage {
     required super.addressInExternalSystem,
     required super.containingAddress,
     required super.addressedTo,
-    required super.replyEndpoint,
+    required super.conversationEndpoint,
     required this.from,
     required super.key,
     required this.on,
@@ -411,7 +411,7 @@ final class PersonAskedToCloseTrajectory extends AddressedEvent {
     required super.addressInExternalSystem,
     required super.containingAddress,
     required super.addressedTo,
-    required super.replyEndpoint,
+    required super.conversationEndpoint,
     required this.from,
     required super.key,
     required this.message,
