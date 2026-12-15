@@ -54,6 +54,19 @@ final _everyTranslation = Translations.of([
 String _encoded(Translations translations) =>
     jsonEncode(encodeDeliveryHead(_receivedAt, translations));
 
+/// The value [read] read; fails the test for any other outcome.
+T _read<T>(ReadOfRelayedEntry<T>? read) => switch (read) {
+  EntryRead(:final value) => value,
+  _ => fail('expected the entry read, got $read'),
+};
+
+/// Matches an [EntryRefused] whose refusal's message contains [why].
+Matcher _refusedWith(String why) => isA<EntryRefused<Object?>>().having(
+  (r) => r.refusal.message,
+  'refusal',
+  contains(why),
+);
+
 void main() {
   test('a delivery is written as a head line, a learnt line, then the '
       'evidence as it came', () {
@@ -62,7 +75,7 @@ void main() {
     expect(
       body,
       _bytes(
-        '{"receivedAt":"2026-12-14T12:34:56.000Z",'
+        '{"headFormat":1,"receivedAt":"2026-12-14T12:34:56.000Z",'
         '"translations":["nothing-to-admit"]}\n'
         '{"author":"teams:t/p"}\n'
         '{"type":"message"}',
@@ -73,7 +86,7 @@ void main() {
   test('each reader reads back what was written', () {
     final (kind, body) = _written(_everyTranslation);
 
-    final translation = RelayedTranslation.read(_entry, kind, body)!;
+    final translation = _read(RelayedTranslation.read(_entry, kind, body));
     expect(translation.entry, _entry);
     expect(translation.source, _teams);
     expect(translation.receivedAt, _receivedAt);
@@ -81,7 +94,7 @@ void main() {
 
     expect(readRelayedLearnt(kind, body), _learnt);
 
-    final delivery = RelayedDelivery.read(_entry, kind, body)!;
+    final delivery = _read(RelayedDelivery.read(_entry, kind, body));
     expect(
       _encoded(delivery.translation.translations),
       _encoded(_everyTranslation),
@@ -105,12 +118,12 @@ void main() {
         evidence: evidence,
       );
       expect(
-        RelayedDelivery.read(_entry, kind, body)!.event.bytes,
+        _read(RelayedDelivery.read(_entry, kind, body)).event.bytes,
         evidence,
         reason: '$evidence',
       );
       expect(
-        RelayedTranslation.read(_entry, kind, body)!.receivedAt,
+        _read(RelayedTranslation.read(_entry, kind, body)).receivedAt,
         _receivedAt,
       );
       expect(readRelayedLearnt(kind, body), _learnt);
@@ -119,7 +132,7 @@ void main() {
 
   test('the evidence read back cannot be changed through the delivery', () {
     final (kind, body) = _written(Translations.one(const Unreadable()));
-    final delivery = RelayedDelivery.read(_entry, kind, body)!;
+    final delivery = _read(RelayedDelivery.read(_entry, kind, body));
     expect(() => delivery.event.bytes[0] = 0, throwsUnsupportedError);
   });
 
@@ -129,20 +142,26 @@ void main() {
       learnt: JsonObject.of({'name': 'two\nlines'}),
     );
     expect(readRelayedLearnt(kind, body), {'name': 'two\nlines'});
-    expect(RelayedDelivery.read(_entry, kind, body)!.event.bytes, _evidence);
+    expect(
+      _read(RelayedDelivery.read(_entry, kind, body)).event.bytes,
+      _evidence,
+    );
   });
 
   test('the docking station reads the head without the learnt line or the '
       'evidence', () {
     final headOnly = _bytes('$_goodHead\n');
-    expect(RelayedTranslation.read(_entry, _teams.kind, headOnly), isNotNull);
     expect(
-      RelayedTranslation.read(_entry, _teams.kind, _body(_goodHead, '{')),
-      isNotNull,
+      RelayedTranslation.read(_entry, _teams.kind, headOnly),
+      isA<EntryRead<RelayedTranslation>>(),
     );
     expect(
-      () => RelayedDelivery.read(_entry, _teams.kind, headOnly),
-      throwsA(isA<RefusalHoldingNoSentText>()),
+      RelayedTranslation.read(_entry, _teams.kind, _body(_goodHead, '{')),
+      isA<EntryRead<RelayedTranslation>>(),
+    );
+    expect(
+      RelayedDelivery.read(_entry, _teams.kind, headOnly),
+      _refusedWith('`learnt` is not one line'),
     );
   });
 
@@ -209,31 +228,21 @@ void main() {
         (Uint8List body) => RelayedTranslation.read(_entry, _teams.kind, body),
         (Uint8List body) => RelayedDelivery.read(_entry, _teams.kind, body),
       ]) {
-        expect(
-          () => read(_body(text)),
-          throwsA(
-            isA<RefusalHoldingNoSentText>().having(
-              (r) => r.message,
-              'message',
-              contains(why),
-            ),
-          ),
-          reason: text,
-        );
+        expect(read(_body(text)), _refusedWith(why), reason: text);
       }
     }
     expect(
-      () => RelayedTranslation.read(_entry, _teams.kind, _bytes(_goodHead)),
-      throwsA(isA<RefusalHoldingNoSentText>()),
+      RelayedTranslation.read(_entry, _teams.kind, _bytes(_goodHead)),
+      _refusedWith('`head`'),
       reason: 'a head with no line end',
     );
     expect(
-      () => RelayedTranslation.read(
+      RelayedTranslation.read(
         _entry,
         _teams.kind,
         Uint8List.fromList([0xff, 0x0a]),
       ),
-      throwsA(isA<RefusalHoldingNoSentText>()),
+      _refusedWith('`head`'),
       reason: 'a head that is not UTF-8',
     );
   });
@@ -247,22 +256,23 @@ void main() {
       '{"a":1,"a":1}',
       '{} {}',
     ]) {
-      for (final read in [
-        (Uint8List body) => readRelayedLearnt(_teams.kind, body),
-        (Uint8List body) => RelayedDelivery.read(_entry, _teams.kind, body),
-      ]) {
-        expect(
-          () => read(_body(_goodHead, learnt)),
-          throwsA(
-            isA<RefusalHoldingNoSentText>().having(
-              (r) => r.message,
-              'message',
-              contains('`learnt` is not one line holding a JSON object'),
-            ),
+      const why = '`learnt` is not one line holding a JSON object';
+      expect(
+        () => readRelayedLearnt(_teams.kind, _body(_goodHead, learnt)),
+        throwsA(
+          isA<RefusalHoldingNoSentText>().having(
+            (r) => r.message,
+            'message',
+            contains(why),
           ),
-          reason: learnt,
-        );
-      }
+        ),
+        reason: learnt,
+      );
+      expect(
+        RelayedDelivery.read(_entry, _teams.kind, _body(_goodHead, learnt)),
+        _refusedWith(why),
+        reason: learnt,
+      );
     }
     expect(
       () => readRelayedLearnt(_teams.kind, _bytes('$_goodHead\n{}')),

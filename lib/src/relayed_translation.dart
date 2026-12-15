@@ -16,6 +16,77 @@ import 'relayed_event.dart' show RelayedEventSource;
 import 'translated_event.dart';
 import 'translated_event_wire.dart';
 
+/// The formats of a delivery's head this package reads, oldest first.
+///
+/// Any change to what a head may hold bumps the format: a new or changed
+/// field, a new translated-event case or field, a new value of a field that
+/// takes a fixed set, a new translation marker. A reader then tells a head
+/// it can't read because it is broken from one written by a newer
+/// vocabulary. test/head_format_test.dart pins what each format holds, so
+/// a change that doesn't bump it fails there.
+///
+/// What never changes, in any format: the head is the entry's first line,
+/// one JSON object, with an integer `headFormat`.
+///
+/// A reader reads every format of the current logbook lifetime, since
+/// relays update after the docking station, so a new station meets older
+/// heads. A new lifetime may drop formats no relay writes any more.
+enum DeliveryHeadFormat {
+  first(1);
+
+  const DeliveryHeadFormat(this.number);
+
+  /// The format as a head names it.
+  final int number;
+
+  /// The format [encodeDeliveryHead] writes.
+  static const written = first;
+
+  /// The format numbered [number]; null for none this package reads.
+  static DeliveryHeadFormat? ofNumber(int number) {
+    for (final format in values) {
+      if (format.number == number) return format;
+    }
+    return null;
+  }
+}
+
+/// What reading a relayed delivery's entry found: [EntryRead], with what
+/// was read; [EntryRefused], a head or learnt line broken under a format
+/// this package reads; or [EntryHeadNewerThanThisReads], a head written by
+/// a newer vocabulary, which only a newer reader can decide.
+sealed class ReadOfRelayedEntry<T> {
+  const ReadOfRelayedEntry();
+}
+
+/// The entry, read.
+final class EntryRead<T> extends ReadOfRelayedEntry<T> {
+  const EntryRead(this.value);
+
+  final T value;
+}
+
+/// The entry is broken under a format this package reads. A refusal is
+/// final: no newer reader reads it either.
+final class EntryRefused<T> extends ReadOfRelayedEntry<T> {
+  const EntryRefused(this.refusal);
+
+  final RefusalHoldingNoSentText refusal;
+}
+
+/// The entry's head is in [format], newer than any this package reads. It
+/// may be perfectly good, so a reader decides nothing from it: it waits
+/// for a newer vocabulary.
+final class EntryHeadNewerThanThisReads<T> extends ReadOfRelayedEntry<T> {
+  const EntryHeadNewerThanThisReads(this.format);
+
+  /// The format the head names.
+  final int format;
+
+  /// The newest format this package reads.
+  int get newestThisReads => DeliveryHeadFormat.values.last.number;
+}
+
 /// One delivery's translations as a reader of the logbook gets them: its
 /// entry's hash, its source, read from the entry's kind, when its relay
 /// received it, and its [Translations].
@@ -42,38 +113,67 @@ final class RelayedTranslation {
 
   /// The translations recorded at [entry], from its [kind] and [body], read
   /// up to the head's line end and no further. Null when [kind] is no
-  /// relayed delivery's; a [RefusalHoldingNoSentText] when the head is not
-  /// exactly one line of `{"receivedAt", "translations"}`.
-  static RelayedTranslation? read(ObjectId entry, Kind kind, Uint8List body) {
+  /// relayed delivery's.
+  ///
+  /// The head's `headFormat` is read first. A format newer than any this
+  /// package reads is [EntryHeadNewerThanThisReads], whatever else the head
+  /// holds. A head that is not one line holding a JSON object with an
+  /// integer `headFormat` of 1 or more, or that is broken under its format,
+  /// is [EntryRefused].
+  static ReadOfRelayedEntry<RelayedTranslation>? read(
+    ObjectId entry,
+    Kind kind,
+    Uint8List body,
+  ) {
     final source = RelayedEventSource.ofKind(kind);
     if (source == null) return null;
-    final (head, _) = splitLine(body, RelayedDeliveryPart.head);
-    final (receivedAt, translations) = decodeDeliveryHead(
-      jsonObjectLine(head, RelayedDeliveryPart.head),
-    );
-    return RelayedTranslation._(
-      entry: entry,
-      source: source,
-      receivedAt: receivedAt,
-      translations: translations,
-    );
+    try {
+      final (head, _) = splitLine(body, RelayedDeliveryPart.head);
+      final json = jsonObjectLine(head, RelayedDeliveryPart.head);
+      final number = switch (json.raw(_headFormatField)) {
+        final int number => number,
+        _ => throw refused(RelayedDeliveryPart.headFormat),
+      };
+      if (number > DeliveryHeadFormat.values.last.number) {
+        return EntryHeadNewerThanThisReads(number);
+      }
+      final (receivedAt, translations) = switch (DeliveryHeadFormat.ofNumber(
+        number,
+      )) {
+        DeliveryHeadFormat.first => _decodeFirstFormat(json),
+        null => throw refused(RelayedDeliveryPart.headFormat),
+      };
+      return EntryRead(
+        RelayedTranslation._(
+          entry: entry,
+          source: source,
+          receivedAt: receivedAt,
+          translations: translations,
+        ),
+      );
+    } on RefusalHoldingNoSentText catch (refusal) {
+      return EntryRefused(refusal);
+    }
   }
 }
 
+const _headFormatField = 'headFormat';
 const _receivedAtField = 'receivedAt';
 const _translationsField = 'translations';
 const _nothingToAdmit = 'nothing-to-admit';
 const _unreadable = 'unreadable';
 
-/// The head of a delivery's entry, as one line:
+/// The head of a delivery's entry, in [DeliveryHeadFormat.written], as one
+/// line:
 ///
-///     {"receivedAt": <UTC time>, "translations": [<translation>, ...]}
+///     {"headFormat": 1, "receivedAt": <UTC time>,
+///      "translations": [<translation>, ...]}
 ///
-/// where each translation is a
-/// translated event as [encodeTranslatedEvent] writes it,
-/// `"nothing-to-admit"` or `"unreadable"`.
+/// where each translation is a translated event as [encodeTranslatedEvent]
+/// writes it, `"nothing-to-admit"` or `"unreadable"`.
 JsonObject encodeDeliveryHead(DateTime receivedAt, Translations translations) =>
     JsonObject.of({
+      _headFormatField: DeliveryHeadFormat.written.number,
       _receivedAtField: receivedAt.toUtc().toIso8601String(),
       _translationsField: [
         for (final translation in translations.items)
@@ -85,12 +185,11 @@ JsonObject encodeDeliveryHead(DateTime receivedAt, Translations translations) =>
       ],
     });
 
-/// [head] read back as [encodeDeliveryHead] wrote it; a
-/// [RefusalHoldingNoSentText] for anything else.
-(DateTime, Translations) decodeDeliveryHead(JsonObject head) {
-  if (head.keys.length != 2 ||
-      !head.has(_receivedAtField) ||
-      !head.has(_translationsField)) {
+/// [head], in [DeliveryHeadFormat.first], read back; a
+/// [RefusalHoldingNoSentText] for anything that format doesn't hold.
+(DateTime, Translations) _decodeFirstFormat(JsonObject head) {
+  const fields = {_headFormatField, _receivedAtField, _translationsField};
+  if (head.keys.length != fields.length || !fields.every(head.has)) {
     throw refused(RelayedDeliveryPart.headFields);
   }
   final receivedAt = switch (head.raw(_receivedAtField)) {
