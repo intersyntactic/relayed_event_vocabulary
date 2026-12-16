@@ -32,7 +32,7 @@ import 'translated_event_wire.dart';
 /// relays update after the docking station, so a new station meets older
 /// heads. A new lifetime may drop formats no relay writes any more.
 enum DeliveryHeadFormat {
-  first(1);
+  second(2);
 
   const DeliveryHeadFormat(this.number);
 
@@ -40,7 +40,7 @@ enum DeliveryHeadFormat {
   final int number;
 
   /// The format [encodeDeliveryHead] writes.
-  static const written = first;
+  static const written = second;
 
   /// The format numbered [number]; null for none this package reads.
   static DeliveryHeadFormat? ofNumber(int number) {
@@ -140,7 +140,7 @@ final class RelayedTranslation {
       final (receivedAt, translations) = switch (DeliveryHeadFormat.ofNumber(
         number,
       )) {
-        DeliveryHeadFormat.first => _decodeFirstFormat(json),
+        DeliveryHeadFormat.second => _decodeSecondFormat(json),
         null => throw refused(RelayedDeliveryPart.headFormat),
       };
       return EntryRead(
@@ -166,7 +166,7 @@ const _unreadable = 'unreadable';
 /// The head of a delivery's entry, in [DeliveryHeadFormat.written], as one
 /// line:
 ///
-///     {"headFormat": 1, "receivedAt": <UTC time>,
+///     {"headFormat": 2, "receivedAt": <UTC time>,
 ///      "translations": [<translation>, ...]}
 ///
 /// where each translation is a translated event as [encodeTranslatedEvent]
@@ -185,9 +185,9 @@ JsonObject encodeDeliveryHead(DateTime receivedAt, Translations translations) =>
       ],
     });
 
-/// [head], in [DeliveryHeadFormat.first], read back; a
+/// [head], in [DeliveryHeadFormat.second], read back; a
 /// [RefusalHoldingNoSentText] for anything that format doesn't hold.
-(DateTime, Translations) _decodeFirstFormat(JsonObject head) {
+(DateTime, Translations) _decodeSecondFormat(JsonObject head) {
   const fields = {_headFormatField, _receivedAtField, _translationsField};
   if (head.keys.length != fields.length || !fields.every(head.has)) {
     throw refused(RelayedDeliveryPart.headFields);

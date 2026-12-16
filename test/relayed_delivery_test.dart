@@ -75,7 +75,7 @@ void main() {
     expect(
       body,
       _bytes(
-        '{"headFormat":1,"receivedAt":"2026-12-14T12:34:56.000Z",'
+        '{"headFormat":2,"receivedAt":"2026-12-14T12:34:56.000Z",'
         '"translations":["nothing-to-admit"]}\n'
         '{"author":"teams:t/p"}\n'
         '{"type":"message"}',

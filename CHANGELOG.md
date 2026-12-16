@@ -1,6 +1,20 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.11.0
+
+- Requires is_conversation_vocabulary ^0.12.0, where the agent's outgoing
+  message is a post: `ReplyEndpoint` is `PostEndpoint`.
+- A translated event's `conversationEndpoint` field is `postEndpoint`, on
+  the wire and as `AddressedEvent.postEndpoint`, of type `PostEndpoint`;
+  its refusal part is `TranslatedEventPart.postEndpoint` ("a post
+  endpoint").
+- The head is format 2 (`DeliveryHeadFormat.second`), which holds
+  `postEndpoint` where format 1 held `conversationEndpoint`. Format 1 is
+  dropped with the new logbook lifetime: a head naming it is refused, and
+  a 0.10.0 reader meeting a format-2 head returns
+  `EntryHeadNewerThanThisReads`.
+
 ## 0.10.0
 
 - A delivery's head names its format: `{"headFormat": 1, "receivedAt",

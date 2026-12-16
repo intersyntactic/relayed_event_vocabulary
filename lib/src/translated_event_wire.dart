@@ -17,8 +17,8 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         SourceMessageId,
         UserSaid,
         WhatChanged,
-        decodeReplyEndpoint,
-        encodeReplyEndpoint;
+        decodePostEndpoint,
+        encodePostEndpoint;
 import 'package:is_shapes/is_shapes.dart' show ActorId, TrajectoryId;
 
 import 'call_settings.dart'
@@ -44,10 +44,10 @@ const translatedEventNodeShapes = <String, Set<String>>{
 ///
 ///     {"case": <case>, "addressInExternalSystem": <id>,
 ///      "containingAddress": <id>?, "addressedTo": <actor>?,
-///      "conversationEndpoint": <conversation endpoint>?, "key": <key>,
+///      "postEndpoint": <post endpoint>?, "key": <key>,
 ///      ...the case's own fields}
 ///
-/// `<conversation endpoint>` is as `encodeReplyEndpoint` writes it.
+/// `<post endpoint>` is as `encodePostEndpoint` writes it.
 ///
 /// `<case>` and its fields are `message-said`, with `"node"`, a
 /// [UserSaid], `"conversationKind"`, `"forTheAgent"` and `"byAPerson"`;
@@ -64,8 +64,8 @@ JsonObject encodeTranslatedEvent(AddressedEvent event) => JsonObject.of({
   'addressInExternalSystem': event.addressInExternalSystem.value,
   'containingAddress': ?event.containingAddress?.value,
   'addressedTo': ?event.addressedTo?.value,
-  if (event.conversationEndpoint case final endpoint?)
-    'conversationEndpoint': encodeReplyEndpoint(endpoint),
+  if (event.postEndpoint case final endpoint?)
+    'postEndpoint': encodePostEndpoint(endpoint),
   'key': event.key.value,
   ...switch (event) {
     MessageSaid(
@@ -149,10 +149,10 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
   final addressedTo = json.has('addressedTo')
       ? parsedOrRefused(json, TranslatedEventPart.addressedTo, ActorId.parse)
       : null;
-  final conversationEndpoint = json.has('conversationEndpoint')
+  final postEndpoint = json.has('postEndpoint')
       ? replacingForeignRefusal(
-          TranslatedEventPart.conversationEndpoint,
-          () => decodeReplyEndpoint(json.value('conversationEndpoint')),
+          TranslatedEventPart.postEndpoint,
+          () => decodePostEndpoint(json.value('postEndpoint')),
         )
       : null;
   final key = parsedOrRefused(json, TranslatedEventPart.key, EventKey.parse);
@@ -171,7 +171,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
         addressInExternalSystem: addressInExternalSystem,
         containingAddress: containingAddress,
         addressedTo: addressedTo,
-        conversationEndpoint: conversationEndpoint,
+        postEndpoint: postEndpoint,
         key: key,
         node: replacingForeignRefusal(
           TranslatedEventPart.node,
@@ -200,7 +200,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
         addressInExternalSystem: addressInExternalSystem,
         containingAddress: containingAddress,
         addressedTo: addressedTo,
-        conversationEndpoint: conversationEndpoint,
+        postEndpoint: postEndpoint,
         from: from(),
         key: key,
         message: parsedOrRefused(
@@ -220,7 +220,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
             addressInExternalSystem: addressInExternalSystem,
             containingAddress: containingAddress,
             addressedTo: addressedTo,
-            conversationEndpoint: conversationEndpoint,
+            postEndpoint: postEndpoint,
             from: from(),
             key: key,
             joiners: [
@@ -240,7 +240,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
         addressInExternalSystem: addressInExternalSystem,
         containingAddress: containingAddress,
         addressedTo: addressedTo,
-        conversationEndpoint: conversationEndpoint,
+        postEndpoint: postEndpoint,
         from: parsedOrRefused(json, TranslatedEventPart.from, ActorId.parse),
         key: key,
         to: parsedOrRefused(
@@ -262,7 +262,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
           addressInExternalSystem: addressInExternalSystem,
           containingAddress: containingAddress,
           addressedTo: addressedTo,
-          conversationEndpoint: conversationEndpoint,
+          postEndpoint: postEndpoint,
           from: parsedOrRefused(json, TranslatedEventPart.from, ActorId.parse),
           key: key,
           on: parsedOrRefused(
@@ -282,7 +282,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
         addressInExternalSystem: addressInExternalSystem,
         containingAddress: containingAddress,
         addressedTo: addressedTo,
-        conversationEndpoint: conversationEndpoint,
+        postEndpoint: postEndpoint,
         from: parsedOrRefused(json, TranslatedEventPart.from, ActorId.parse),
         key: key,
         message: parsedOrRefused(
@@ -305,7 +305,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
       'addressInExternalSystem',
       'containingAddress',
       'addressedTo',
-      'conversationEndpoint',
+      'postEndpoint',
       'key',
       ...fields,
     }.contains(field)) {

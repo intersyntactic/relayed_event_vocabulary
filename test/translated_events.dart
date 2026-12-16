@@ -7,7 +7,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         ConversationKind,
         Deleted,
         Edited,
-        RepliesUnderWebAddress,
+        PostsUnderWebAddress,
         SourceMessageId,
         UserSaid;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
@@ -27,7 +27,7 @@ final key = EventKey.parse('message:1')!;
 final from = ActorId.parse('teams:t/p')!;
 final bot = ActorId.parse('teams:t/bot:app')!;
 final message = SourceMessageId.parse('19:x;messageid=1|1')!;
-final conversationEndpoint = RepliesUnderWebAddress(
+final postEndpoint = PostsUnderWebAddress(
   AddressPrefix.of(
     Origin.parse('https://smba.trafficmanager.net')!,
     PathPrefix.parse('/amer/v3/conversations/19:x/activities/')!,
@@ -38,7 +38,7 @@ final said = MessageSaid(
   addressInExternalSystem: addressInExternalSystem,
   containingAddress: containingAddress,
   addressedTo: bot,
-  conversationEndpoint: conversationEndpoint,
+  postEndpoint: postEndpoint,
   key: key,
   node: UserSaid(author: from, source: message, text: 'hi'),
   conversationKind: ConversationKind.groupChat,
@@ -55,7 +55,7 @@ MessageSaid saidWith({
   addressInExternalSystem: said.addressInExternalSystem,
   containingAddress: said.containingAddress,
   addressedTo: said.addressedTo,
-  conversationEndpoint: said.conversationEndpoint,
+  postEndpoint: said.postEndpoint,
   key: said.key,
   node: said.node,
   conversationKind: conversationKind ?? said.conversationKind,
@@ -67,7 +67,7 @@ final joined = ActorsJoinedAddress.of(
   addressInExternalSystem: containingAddress,
   containingAddress: null,
   addressedTo: null,
-  conversationEndpoint: null,
+  postEndpoint: null,
   from: from,
   key: key,
   joiners: [from, ActorId.parse('teams:bot')!],
@@ -77,7 +77,7 @@ final choseSettings = PersonChoseCallSettings(
   addressInExternalSystem: addressInExternalSystem,
   containingAddress: containingAddress,
   addressedTo: bot,
-  conversationEndpoint: conversationEndpoint,
+  postEndpoint: postEndpoint,
   from: from,
   key: key,
   on: message,
@@ -96,7 +96,7 @@ final translatedEvents = <AdmissibleEvent>[
     addressInExternalSystem: addressInExternalSystem,
     containingAddress: containingAddress,
     addressedTo: bot,
-    conversationEndpoint: conversationEndpoint,
+    postEndpoint: postEndpoint,
     from: from,
     key: key,
     message: message,
@@ -106,7 +106,7 @@ final translatedEvents = <AdmissibleEvent>[
     addressInExternalSystem: addressInExternalSystem,
     containingAddress: null,
     addressedTo: null,
-    conversationEndpoint: null,
+    postEndpoint: null,
     from: null,
     key: key,
     message: message,
@@ -117,7 +117,7 @@ final translatedEvents = <AdmissibleEvent>[
     addressInExternalSystem: addressInExternalSystem,
     containingAddress: containingAddress,
     addressedTo: bot,
-    conversationEndpoint: conversationEndpoint,
+    postEndpoint: postEndpoint,
     from: from,
     key: key,
     to: message,
@@ -130,7 +130,7 @@ final closeAsked = PersonAskedToCloseTrajectory(
   addressInExternalSystem: addressInExternalSystem,
   containingAddress: containingAddress,
   addressedTo: bot,
-  conversationEndpoint: conversationEndpoint,
+  postEndpoint: postEndpoint,
   from: from,
   key: EventKey.parse('invoke:1')!,
   message: message,

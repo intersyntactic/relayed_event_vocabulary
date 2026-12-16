@@ -3,7 +3,7 @@
 ///
 /// The entry's kind is `<source>-event`. Its body is three parts:
 ///
-///     {"headFormat": 1, "receivedAt": <UTC time>, "translations": [...]}\n
+///     {"headFormat": 2, "receivedAt": <UTC time>, "translations": [...]}\n
 ///     {...what the translator learnt...}\n
 ///     <evidence: the bytes the relay keeps of the delivery>
 ///
