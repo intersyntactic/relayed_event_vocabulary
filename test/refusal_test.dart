@@ -575,12 +575,6 @@ void main() {
           Uint8List.fromList(utf8.encode('{"$_sent"\n{}\n')),
         ),
       ),
-      'delivery learnt line': _refusal(
-        () => readRelayedLearnt(
-          _kind,
-          Uint8List.fromList(utf8.encode('${jsonEncode(_head)}\n["$_sent"]\n')),
-        ),
-      ),
     };
     expect(
       refusals.entries.where((r) => r.value == null).map((r) => r.key),

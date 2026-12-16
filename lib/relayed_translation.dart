@@ -1,9 +1,8 @@
 /// A relayed delivery's translations, read from its entry's head alone,
 /// with the types they are made of.
 ///
-/// For the docking station: this library reaches neither the reader of a
-/// delivery's learnt line nor the reader of its evidence, which the whole
-/// package's library exports.
+/// For the docking station: this library doesn't reach the reader of a
+/// delivery's evidence, which the whole package's library exports.
 library;
 
 export 'src/call_settings.dart';

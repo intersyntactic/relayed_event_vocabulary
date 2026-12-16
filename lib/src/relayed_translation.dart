@@ -1,7 +1,7 @@
 /// A relayed delivery's translations, read from its entry's head alone.
 ///
-/// This is what the docking station reads. It never reaches the learnt line
-/// or the evidence, so the bytes a stranger sent never pass through it.
+/// This is what the docking station reads. It never reaches the evidence,
+/// so the bytes a stranger sent never pass through it.
 library;
 
 import 'dart:typed_data' show Uint8List;
@@ -20,7 +20,8 @@ import 'translated_event_wire.dart';
 ///
 /// Any change to what a head may hold bumps the format: a new or changed
 /// field, a new translated-event case or field, a new value of a field that
-/// takes a fixed set, a new translation marker. A reader then tells a head
+/// takes a fixed set, a new translation marker. So does any change to what
+/// follows the head in the entry. A reader then tells a head
 /// it can't read because it is broken from one written by a newer
 /// vocabulary. test/head_format_test.dart pins what each format holds, so
 /// a change that doesn't bump it fails there.
@@ -52,7 +53,7 @@ enum DeliveryHeadFormat {
 }
 
 /// What reading a relayed delivery's entry found: [EntryRead], with what
-/// was read; [EntryRefused], a head or learnt line broken under a format
+/// was read; [EntryRefused], an entry broken under a format
 /// this package reads; or [EntryHeadNewerThanThisReads], a head written by
 /// a newer vocabulary, which only a newer reader can decide.
 sealed class ReadOfRelayedEntry<T> {

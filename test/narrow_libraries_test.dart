@@ -1,7 +1,7 @@
 // Each narrow library is imported by code that must not load some reader:
 // a follower of trajectories none, the docking station no reader past a
-// delivery's head, a relay none but its learnt line's. These walk every
-// import, export and part in this package to hold that.
+// delivery's head. These walk every import, export and part in this
+// package to hold that.
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -9,12 +9,11 @@ import 'package:test/test.dart';
 import 'dependency_boundary_test.dart' show directiveUris;
 
 /// The files in this package that decode text a stranger's bytes became:
-/// a translated event, a delivery's head, its learnt line, its evidence.
+/// a translated event, a delivery's head, its evidence.
 const _decoders = {
   'lib/src/translated_event_wire.dart',
   'lib/src/delivery_lines.dart',
   'lib/src/relayed_translation.dart',
-  'lib/src/relayed_learning.dart',
   'lib/src/relayed_delivery.dart',
 };
 
@@ -25,16 +24,7 @@ final _mustNotReach = <String, Set<String>>{
   'lib/call_settings.dart': _decoders,
   'lib/refusal.dart': _decoders,
   // For the docking station, which reads a delivery's head alone.
-  'lib/relayed_translation.dart': {
-    'lib/src/relayed_learning.dart',
-    'lib/src/relayed_delivery.dart',
-  },
-  // For a relay rebuilding its memory, which reads the learnt line alone.
-  'lib/relayed_learning.dart': {
-    'lib/src/translated_event_wire.dart',
-    'lib/src/relayed_translation.dart',
-    'lib/src/relayed_delivery.dart',
-  },
+  'lib/relayed_translation.dart': {'lib/src/relayed_delivery.dart'},
 };
 
 /// Every file in this package [start] reaches by import, export or part,
@@ -76,14 +66,10 @@ void main() {
     );
   });
 
-  test('the station\'s and the relay\'s libraries reach their own reader', () {
+  test('the station\'s library reaches its own reader', () {
     expect(
       _reached('lib/relayed_translation.dart'),
       contains('lib/src/relayed_translation.dart'),
-    );
-    expect(
-      _reached('lib/relayed_learning.dart'),
-      contains('lib/src/relayed_learning.dart'),
     );
   });
 }

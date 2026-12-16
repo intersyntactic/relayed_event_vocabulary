@@ -2,12 +2,11 @@
 /// delivery, and all it makes.
 ///
 /// A relay runs its source's [TranslatesRelayedEvents] on each delivery it
-/// takes in and records the delivery, its [Translations] and what the
-/// translator learnt from it as one entry. The docking station reads only
-/// the translations, and never the bytes a stranger sent.
+/// takes in and records the delivery and its [Translations] as one entry.
+/// The docking station reads only the translations, and never the bytes a
+/// stranger sent.
 library;
 
-import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_annotation_shapes/is_annotation_shapes.dart'
     show VerdictOnShownMessage;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
@@ -28,57 +27,22 @@ import 'whether_for_the_agent.dart';
 import 'whether_said_by_a_person.dart';
 
 /// A source's translator of its relay's deliveries into the docking
-/// station's terms, with a memory of earlier deliveries in [S] and what one
-/// delivery taught it in [L].
+/// station's terms.
 ///
-/// [translate] runs once, when the relay takes a delivery in. Its memory
-/// moves on only through [remember], which the relay calls with each
-/// entry's [L] as the logbook hands its own kind back, from [start], live
-/// and on catching up alike. So the memory is a fold over the log in log
-/// order, and the bytes a stranger sent are parsed once, at receipt, and
-/// never replayed.
-///
-/// [S] and [L] are the translator's own, and no one else looks inside them.
-/// [S] is there for what a translation needs from earlier deliveries: a
-/// quote's author, the message an edit is of, the threads the bot posted
-/// in. Anything a later translation needs goes in [L], including what
-/// [translate] learnt from its own delivery's translation.
-abstract interface class TranslatesRelayedEvents<S, L> {
+/// [translate] runs once, when the relay takes a delivery in, and reads
+/// that delivery alone: the bytes a stranger sent are parsed once, at
+/// receipt, and never replayed.
+abstract interface class TranslatesRelayedEvents {
   /// The source whose deliveries this translates.
   RelayedEventSource get source;
 
-  /// The memory before any delivery.
-  S get start;
-
-  /// [event] translated against [memory], and what it taught. A pure
-  /// function of its arguments, which never changes [memory].
-  ///
-  /// A translator that needs what [event] teaches to translate [event]
-  /// itself, as Teams names a person quoting themselves the first time the
-  /// logbook hears of them, applies its own [L] to [memory] before
-  /// translating, and still returns that [L], since [memory] does not keep
-  /// it.
+  /// [event] translated. A pure function of [event].
   ///
   /// [Unreadable] is how it says it can't read [event]. A throw is a bug in
-  /// the translator, which the relay records as [Unreadable] too, with
-  /// [nothingLearnt], so the source's retry of the same bytes is decided
-  /// once rather than refused again.
-  (Translations, L) translate(S memory, RelayedEvent event);
-
-  /// What a delivery that taught nothing taught: what the relay records
-  /// when [translate] throws. [remember] leaves any memory as it was for
-  /// it, and [learntFromJson] reads it back, as [translatorContractBreaks]
-  /// checks.
-  L get nothingLearnt;
-
-  /// [memory] after a delivery that taught [learnt].
-  S remember(S memory, L learnt);
-
-  /// [json] read back as [learntToJson] wrote it; null for anything else.
-  L? learntFromJson(JsonObject json);
-
-  /// [learnt] as the entry's learnt line holds it.
-  JsonObject learntToJson(L learnt);
+  /// the translator, which the relay records as [Unreadable] too, so the
+  /// source's retry of the same bytes is decided once rather than refused
+  /// again.
+  Translations translate(RelayedEvent event);
 }
 
 /// What a translator made of one item of a delivery: an event to decide

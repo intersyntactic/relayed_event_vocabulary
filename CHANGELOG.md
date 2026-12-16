@@ -9,11 +9,21 @@ is published from.
   the wire and as `AddressedEvent.postEndpoint`, of type `PostEndpoint`;
   its refusal part is `TranslatedEventPart.postEndpoint` ("a post
   endpoint").
-- The head is format 2 (`DeliveryHeadFormat.second`), which holds
-  `postEndpoint` where format 1 held `conversationEndpoint`. Format 1 is
-  dropped with the new logbook lifetime: a head naming it is refused, and
-  a 0.10.0 reader meeting a format-2 head returns
-  `EntryHeadNewerThanThisReads`.
+- Translators are stateless. `TranslatesRelayedEvents` has no type
+  parameters: it is `source` and `Translations translate(RelayedEvent
+  event)`. `start`, `remember`, `nothingLearnt`, `learntFromJson` and
+  `learntToJson` are gone, and so is `translatorContractBreaks`, which
+  checked only the learnt line.
+- A delivery's entry is its head line, then the evidence: the learnt line
+  is gone. `encodeRelayedDelivery(event, translations:)` takes no
+  `learnt`. `readRelayedLearnt`, the `relayed_learning.dart` library,
+  `RelayedDelivery.learnt` and `RelayedDeliveryPart.learnt` are gone.
+- The head is format 2 (`DeliveryHeadFormat.second`), for both changes: it
+  holds `postEndpoint` where format 1 held `conversationEndpoint`, and no
+  learnt line follows it. Any change to what follows the head now bumps
+  the format too. Format 1 is dropped with the new logbook lifetime: a head
+  naming it is refused, and a 0.10.0 reader meeting a format-2 head returns
+  `EntryHeadNewerThanThisReads` before reading past it.
 
 ## 0.10.0
 
