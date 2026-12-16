@@ -1,6 +1,36 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.10.0
+
+- A delivery's head names its format: `{"headFormat": 1, "receivedAt",
+  "translations"}`. `DeliveryHeadFormat` lists the formats this package
+  reads, and `encodeDeliveryHead` writes `DeliveryHeadFormat.written`. Any
+  change to what a head may hold bumps it; test/head_format_test.dart pins
+  what each format holds, so a change that doesn't bump it fails there.
+- `RelayedTranslation.read` and `RelayedDelivery.read` return a
+  `ReadOfRelayedEntry<T>`: `EntryRead` with what was read, `EntryRefused`
+  for an entry broken under a format this package reads, or
+  `EntryHeadNewerThanThisReads` for a head in a format newer than it reads,
+  which may be perfectly good and must not be decided. They no longer
+  throw. A switch over the result is exhaustive, so a reader can't take
+  "newer" for "broken". Null still means a kind that is no relayed
+  delivery's.
+- `decodeDeliveryHead` is no longer public.
+- `WhetherForTheAgent`: `repliesToTheAgent` is gone. Its Slack half, a
+  message in a thread the agent posted in, is the docking station's to
+  decide from its open trajectories. Its WhatsApp half is the new
+  `quotesAPostOfTheAgents` (`quotes-a-post-of-the-agents`): the message
+  quotes, or is the platform's own reply to, a message the agent's
+  account posted. `neitherMentionsNorRepliesToTheAgent` is now
+  `notForTheAgent` (`not-for-the-agent`). The agent's own message is a
+  post, never a reply, in the docs too.
+- A translated event's `replyEndpoint` field is `conversationEndpoint`, on
+  the wire and as `AddressedEvent.conversationEndpoint`; its refusal part is
+  `TranslatedEventPart.conversationEndpoint`. Its type is still
+  is_conversation_vocabulary's `ReplyEndpoint`, whose own rename changes no
+  byte of a head.
+
 ## 0.9.0
 
 - Requires is_logbook_format ^0.9.0. `RelayedEventSource.kind` is now a

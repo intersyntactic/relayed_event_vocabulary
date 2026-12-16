@@ -289,19 +289,23 @@ final _head = encodeDeliveryHead(
 );
 
 /// [head] as a delivery's head line, read as the docking station reads it.
-RelayedTranslation? _readHead(JsonObject head) => RelayedTranslation.read(
-  _entry,
-  _kind,
-  Uint8List.fromList(utf8.encode('${jsonEncode(head)}\n{}\n')),
-);
+ReadOfRelayedEntry<RelayedTranslation>? _readHead(JsonObject head) =>
+    RelayedTranslation.read(
+      _entry,
+      _kind,
+      Uint8List.fromList(utf8.encode('${jsonEncode(head)}\n{}\n')),
+    );
 
 const _sent = 'SENT-TEXT-7f3a';
 
-/// The message of what [decode] throws; null when it reads.
+/// The message of what [decode] throws or the refusal it returns; null
+/// when it reads.
 String? _refusal(Object? Function() decode) {
   try {
-    decode();
-    return null;
+    return switch (decode()) {
+      EntryRefused(:final refusal) => refusal.message,
+      _ => null,
+    };
   } on FormatException catch (e) {
     return e.message;
   }
@@ -502,10 +506,10 @@ void main() {
           }),
         ),
       ),
-      'event reply endpoint': _refusal(
+      'event conversation endpoint': _refusal(
         () => decodeTranslatedEvent(
           translated.withFields({
-            'replyEndpoint': {_sent: 1},
+            'conversationEndpoint': {_sent: 1},
           }),
         ),
       ),

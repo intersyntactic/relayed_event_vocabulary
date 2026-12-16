@@ -3,7 +3,7 @@
 ///
 /// The entry's kind is `<source>-event`. Its body is three parts:
 ///
-///     {"receivedAt": <UTC time>, "translations": [...]}\n
+///     {"headFormat": 1, "receivedAt": <UTC time>, "translations": [...]}\n
 ///     {...what the translator learnt...}\n
 ///     <evidence: the bytes the relay keeps of the delivery>
 ///
@@ -23,6 +23,7 @@ import 'package:is_logbook_format/is_logbook_format.dart'
     show Kind, SenderWritableKind;
 
 import 'delivery_lines.dart';
+import 'refusal.dart';
 import 'relayed_event.dart';
 import 'relayed_translation.dart';
 import 'translated_event.dart';
@@ -46,22 +47,46 @@ final class RelayedDelivery {
   final RelayedEvent event;
 
   /// The delivery recorded at [entry], from its [kind] and [body]. Null when
-  /// [kind] is no relayed delivery's; a `RefusalHoldingNoSentText` when the
-  /// head or the learnt line is not what [encodeRelayedDelivery] writes.
-  static RelayedDelivery? read(ObjectId entry, Kind kind, Uint8List body) {
-    final translation = RelayedTranslation.read(entry, kind, body);
-    if (translation == null) return null;
-    final (_, afterHead) = splitLine(body, RelayedDeliveryPart.head);
-    final (learnt, evidence) = splitLine(afterHead, RelayedDeliveryPart.learnt);
-    return RelayedDelivery._(
-      translation: translation,
-      learnt: jsonObjectLine(learnt, RelayedDeliveryPart.learnt),
-      event: RelayedEvent(
-        source: translation.source,
-        receivedAt: translation.receivedAt,
-        bytes: evidence,
-      ),
-    );
+  /// [kind] is no relayed delivery's. Its head reads as
+  /// [RelayedTranslation.read] reads it; past a head that reads, a learnt
+  /// line that is not one JSON object is [EntryRefused].
+  static ReadOfRelayedEntry<RelayedDelivery>? read(
+    ObjectId entry,
+    Kind kind,
+    Uint8List body,
+  ) => switch (RelayedTranslation.read(entry, kind, body)) {
+    null => null,
+    EntryRead(value: final translation) => _readPastHead(translation, body),
+    EntryRefused(:final refusal) => EntryRefused(refusal),
+    EntryHeadNewerThanThisReads(:final format) => EntryHeadNewerThanThisReads(
+      format,
+    ),
+  };
+
+  static ReadOfRelayedEntry<RelayedDelivery> _readPastHead(
+    RelayedTranslation translation,
+    Uint8List body,
+  ) {
+    try {
+      final (_, afterHead) = splitLine(body, RelayedDeliveryPart.head);
+      final (learnt, evidence) = splitLine(
+        afterHead,
+        RelayedDeliveryPart.learnt,
+      );
+      return EntryRead(
+        RelayedDelivery._(
+          translation: translation,
+          learnt: jsonObjectLine(learnt, RelayedDeliveryPart.learnt),
+          event: RelayedEvent(
+            source: translation.source,
+            receivedAt: translation.receivedAt,
+            bytes: evidence,
+          ),
+        ),
+      );
+    } on RefusalHoldingNoSentText catch (refusal) {
+      return EntryRefused(refusal);
+    }
   }
 }
 

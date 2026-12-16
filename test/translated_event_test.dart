@@ -40,8 +40,8 @@ void _refusedWhenMissingOr(String field, List<Object?> wrong) {
   });
 }
 
-const _replyEndpointField =
-    '"replyEndpoint":{"case":"under-web-address","addressPrefix":'
+const _conversationEndpointField =
+    '"conversationEndpoint":{"case":"under-web-address","addressPrefix":'
     '{"origin":"https://smba.trafficmanager.net",'
     '"pathPrefix":"/amer/v3/conversations/19:x/activities/"}}';
 
@@ -67,7 +67,15 @@ void main() {
         expect(_saidBack(saidWith(forTheAgent: value)).forTheAgent, value);
       }
     });
-    _refusedWhenMissingOr('forTheAgent', ['mentioned', '', true, null]);
+    _refusedWhenMissingOr('forTheAgent', [
+      'mentioned',
+      '',
+      true,
+      null,
+      // Values no relay may write any more.
+      'replies-to-the-agent',
+      'neither-mentions-nor-replies-to-the-agent',
+    ]);
   });
 
   group('whether a person or a bot said something', () {
@@ -88,7 +96,7 @@ void main() {
       '{"case":"message-said",'
       '"addressInExternalSystem":"teams:19:x;messageid=1",'
       '"containingAddress":"teams:19:x","addressedTo":"teams:t/bot:app",'
-      '$_replyEndpointField,'
+      '$_conversationEndpointField,'
       '"key":"message:1","node":{"shape":"UserSaid","author":"teams:t/p",'
       '"source":"19:x;messageid=1|1","text":"hi"},'
       '"conversationKind":"group-chat","forTheAgent":"mentions-the-agent",'
@@ -185,9 +193,9 @@ void main() {
     }
   });
 
-  test('a reply endpoint with an extra field, on it or in its address '
+  test('a conversation endpoint with an extra field, on it or in its address '
       'prefix, is refused', () {
-    final good = encodeReplyEndpoint(replyEndpoint);
+    final good = encodeReplyEndpoint(conversationEndpoint);
     final prefix = good.object('addressPrefix');
     for (final endpoint in [
       good.withFields({'extra': 1}),
@@ -197,7 +205,8 @@ void main() {
     ]) {
       expect(
         () => decodeTranslatedEvent(
-          encodeTranslatedEvent(said).withFields({'replyEndpoint': endpoint}),
+          encodeTranslatedEvent(said)
+              .withFields({'conversationEndpoint': endpoint}),
         ),
         throwsA(isA<RefusalHoldingNoSentText>()),
         reason: '$endpoint',

@@ -4,7 +4,7 @@ description: >-
   recorded of it, the key it is decided once by, and its translation into
   the docking station's terms, as every relay writes it and the docking
   station reads it.
-version: 0.9.0
+version: 0.10.0
 repository: https://github.com/intersyntactic/relayed_event_vocabulary
 
 environment:

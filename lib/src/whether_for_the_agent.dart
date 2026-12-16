@@ -14,15 +14,16 @@ enum WhetherForTheAgent {
   mentionsTheAgent('mentions-the-agent'),
 
   /// Said where everyone's messages are delivered, without mentioning the
-  /// agent, as a reply to it: to a message of the agent's, or in a thread
-  /// the agent has posted in.
-  repliesToTheAgent('replies-to-the-agent'),
+  /// agent, and it quotes, or is the platform's own reply to, a message the
+  /// agent's account posted, as a WhatsApp reply quotes the message it
+  /// answers.
+  quotesAPostOfTheAgents('quotes-a-post-of-the-agents'),
 
-  /// Said where everyone's messages are delivered, and it neither mentions
-  /// the agent nor replies to it.
-  neitherMentionsNorRepliesToTheAgent(
-    'neither-mentions-nor-replies-to-the-agent',
-  ),
+  /// Said where everyone's messages are delivered, and the message itself
+  /// says nothing that makes it the agent's: no mention, no quote of a
+  /// post. Whether it continues an open trajectory is not the module's to
+  /// say: the docking station decides that from its open trajectories.
+  notForTheAgent('not-for-the-agent'),
 
   /// The module can't tell which of the others it is.
   notKnown('not-known');
