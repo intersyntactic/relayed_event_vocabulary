@@ -4,7 +4,7 @@ library;
 
 import 'dart:typed_data' show Uint8List;
 
-import 'package:is_logbook_format/is_logbook_format.dart'
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart'
     show Kind, SenderWritableKind;
 
 /// Where relayed events come from, such as `teams`: a lowercase letter, then

@@ -5,6 +5,9 @@ is published from.
 
 - Requires is_conversation_vocabulary ^0.12.0, where the agent's outgoing
   message is a post: `ReplyEndpoint` is `PostEndpoint`.
+- Requires is_logbook_vocabulary ^0.10.0, is_logbook_format renamed, in
+  place of is_logbook_format: `Kind` and `SenderWritableKind` come from
+  there, so a relay moves with it.
 - A translated event's `conversationEndpoint` field is `postEndpoint`, on
   the wire and as `AddressedEvent.postEndpoint`, of type `PostEndpoint`;
   its refusal part is `TranslatedEventPart.postEndpoint` ("a post

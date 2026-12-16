@@ -7,7 +7,7 @@ import 'dart:typed_data';
 
 import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
-import 'package:is_logbook_format/is_logbook_format.dart' show Kind;
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:test/test.dart';
 

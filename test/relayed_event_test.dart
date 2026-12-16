@@ -4,7 +4,7 @@
 import 'dart:typed_data';
 
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
-import 'package:is_logbook_format/is_logbook_format.dart' show Kind;
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
 import 'package:test/test.dart';
 
 final _teams = RelayedEventSource.parse('teams')!;

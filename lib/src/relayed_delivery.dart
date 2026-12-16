@@ -16,7 +16,7 @@ import 'dart:convert' show jsonEncode, utf8;
 import 'dart:typed_data' show BytesBuilder, Uint8List;
 
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
-import 'package:is_logbook_format/is_logbook_format.dart'
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart'
     show Kind, SenderWritableKind;
 
 import 'delivery_lines.dart';
