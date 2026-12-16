@@ -6,7 +6,7 @@ library;
 
 import 'dart:typed_data' show Uint8List;
 
-import 'package:checked_json/checked_json.dart' show JsonObject;
+import 'package:checked_json/checked_json.dart' show JsonObject, wholeNumber;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
 
@@ -131,10 +131,9 @@ final class RelayedTranslation {
     try {
       final (head, _) = splitLine(body, RelayedDeliveryPart.head);
       final json = jsonObjectLine(head, RelayedDeliveryPart.head);
-      final number = switch (json.raw(_headFormatField)) {
-        final int number => number,
-        _ => throw refused(RelayedDeliveryPart.headFormat),
-      };
+      final number =
+          wholeNumber(json.raw(_headFormatField)) ??
+          (throw refused(RelayedDeliveryPart.headFormat));
       if (number > DeliveryHeadFormat.values.last.number) {
         return EntryHeadNewerThanThisReads(number);
       }

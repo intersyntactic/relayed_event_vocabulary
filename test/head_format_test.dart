@@ -257,6 +257,18 @@ void main() {
     expect(_readHead(jsonEncode(_head)), isA<EntryRead<RelayedTranslation>>());
   });
 
+  test('a format spelt as a whole double reads as that format, as a web '
+      'build reads every whole number', () {
+    final written = DeliveryHeadFormat.written.number;
+    expect(
+      _readHead(
+        jsonEncode(_head)
+            .replaceFirst('"headFormat":$written', '"headFormat":$written.0'),
+      ),
+      isA<EntryRead<RelayedTranslation>>(),
+    );
+  });
+
   test('a head in a newer format is told apart from a broken one, whatever '
       'else it holds', () {
     final newest = DeliveryHeadFormat.values.last.number;
