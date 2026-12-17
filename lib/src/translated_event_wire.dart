@@ -8,18 +8,18 @@
 library;
 
 import 'package:checked_json/checked_json.dart';
-import 'package:is_annotation_shapes/is_annotation_shapes.dart'
-    show VerdictOnShownMessage;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
         ConversationKind,
         SourceMessageId,
         UserSaid,
+        VerdictOnShownMessage,
         WhatChanged,
         decodePostEndpoint,
         encodePostEndpoint;
-import 'package:is_shapes/is_shapes.dart' show ActorId, TrajectoryId;
+import 'package:is_node_vocabulary/is_node_vocabulary.dart'
+    show ActorId, TrajectoryId;
 
 import 'call_settings.dart'
     show HowCallSettingsWereChosen, decodeCallSettings, encodeCallSettings;

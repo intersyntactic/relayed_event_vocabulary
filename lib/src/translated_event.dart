@@ -7,8 +7,6 @@
 /// stranger sent.
 library;
 
-import 'package:is_annotation_shapes/is_annotation_shapes.dart'
-    show VerdictOnShownMessage;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
@@ -16,10 +14,12 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         PostEndpoint,
         SourceMessageId,
         UserSaid,
+        VerdictOnShownMessage,
         WhatChanged;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
     show Effort, ModelAndSignIn;
-import 'package:is_shapes/is_shapes.dart' show ActorId, TrajectoryId;
+import 'package:is_node_vocabulary/is_node_vocabulary.dart'
+    show ActorId, TrajectoryId;
 
 import 'call_settings.dart' show HowCallSettingsWereChosen;
 import 'relayed_event.dart' show EventKey, RelayedEvent, RelayedEventSource;

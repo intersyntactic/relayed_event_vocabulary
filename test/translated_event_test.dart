@@ -7,7 +7,7 @@ import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show ConversationKind, encodePostEndpoint;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
-import 'package:is_shapes/is_shapes.dart' show TrajectoryId;
+import 'package:is_node_vocabulary/is_node_vocabulary.dart' show TrajectoryId;
 import 'package:test/test.dart';
 
 import 'translated_events.dart';
@@ -41,9 +41,10 @@ void _refusedWhenMissingOr(String field, List<Object?> wrong) {
 }
 
 const _postEndpointField =
-    '"postEndpoint":{"case":"under-web-address","addressPrefix":'
+    '"postEndpoint":{"addressPrefix":'
     '{"origin":"https://smba.trafficmanager.net",'
-    '"pathPrefix":"/amer/v3/conversations/19:x/activities/"}}';
+    '"pathPrefix":"/amer/v3/conversations/19:x/activities/"},'
+    '"case":"under-web-address"}';
 
 void main() {
   group('the kind of conversation something said was in', () {
@@ -93,14 +94,13 @@ void main() {
   test('something said is written as agreed with the docking station', () {
     expect(
       jsonEncode(encodeTranslatedEvent(said)),
-      '{"case":"message-said",'
-      '"addressInExternalSystem":"teams:19:x;messageid=1",'
-      '"containingAddress":"teams:19:x","addressedTo":"teams:t/bot:app",'
-      '$_postEndpointField,'
-      '"key":"message:1","node":{"shape":"UserSaid","author":"teams:t/p",'
-      '"source":"19:x;messageid=1|1","text":"hi"},'
+      '{"addressInExternalSystem":"teams:19:x;messageid=1",'
+      '"addressedTo":"teams:t/bot:app","byAPerson":"said-by-a-person",'
+      '"case":"message-said","containingAddress":"teams:19:x",'
       '"conversationKind":"group-chat","forTheAgent":"mentions-the-agent",'
-      '"byAPerson":"said-by-a-person"}',
+      '"key":"message:1","node":{"author":"teams:t/p","shape":"UserSaid",'
+      '"source":"19:x;messageid=1|1","text":"hi"},'
+      '$_postEndpointField}',
     );
   });
 

@@ -3,11 +3,22 @@ is published from.
 
 ## 0.11.0
 
-- Requires is_conversation_vocabulary ^0.12.0, where the agent's outgoing
-  message is a post: `ReplyEndpoint` is `PostEndpoint`.
-- Requires is_logbook_vocabulary ^0.10.0, is_logbook_format renamed, in
-  place of is_logbook_format: `Kind` and `SenderWritableKind` come from
-  there, so a relay moves with it.
+- Requires checked_json ^0.7.5, is_conversation_vocabulary ^0.13.0,
+  is_node_vocabulary ^0.1.0 (in place of is_shapes), is_model_vocabulary
+  ^0.8.0 and is_logbook_vocabulary ^0.11.0 (is_logbook_format renamed, in
+  its place). A relay moves with all of them, since their types are in
+  this package's API.
+- is_annotation_shapes is gone: `VerdictOnShownMessage` and its cases come
+  from is_conversation_vocabulary, where `ProposedCorrectionVerdict.inputs`
+  is `Map<InputFieldId, ReceivedText>`. `UserSaid.text` and `Edited.text`
+  are `ReceivedText` there too, built by
+  `ReceivedText.withBadCharactersReplaced`, so a translated event holds no
+  text that can't be encoded. The agent's outgoing message is a post:
+  `ReplyEndpoint` is `PostEndpoint`.
+- A translated event's JSON is written with its keys sorted, as checked_json
+  0.7 writes every object. Readers are unaffected.
+- `headFormat` is read as a whole number, so `2.0` reads as format 2 on the
+  VM as it already did on the web.
 - A translated event's `conversationEndpoint` field is `postEndpoint`, on
   the wire and as `AddressedEvent.postEndpoint`, of type `PostEndpoint`;
   its refusal part is `TranslatedEventPart.postEndpoint` ("a post

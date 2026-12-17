@@ -1,20 +1,22 @@
 // One translated event of each case, for the tests to write and read back.
-import 'package:is_annotation_shapes/is_annotation_shapes.dart'
-    show ProposedCorrectionVerdict;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
         ConversationKind,
         Deleted,
         Edited,
+        InputFieldId,
         PostsUnderWebAddress,
+        ProposedCorrectionVerdict,
+        ReceivedText,
         SourceMessageId,
         UserSaid;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
     show Effort, ModelAndSignIn, ModelName, ModelSignInName;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
-import 'package:is_shapes/is_shapes.dart' show ActorId, TrajectoryId;
+import 'package:is_node_vocabulary/is_node_vocabulary.dart'
+    show ActorId, TrajectoryId;
 import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart'
     show AddressPrefix, Origin, PathPrefix;
 
@@ -40,7 +42,11 @@ final said = MessageSaid(
   addressedTo: bot,
   postEndpoint: postEndpoint,
   key: key,
-  node: UserSaid(author: from, source: message, text: 'hi'),
+  node: UserSaid(
+    author: from,
+    source: message,
+    text: ReceivedText.withBadCharactersReplaced('hi'),
+  ),
   conversationKind: ConversationKind.groupChat,
   forTheAgent: WhetherForTheAgent.mentionsTheAgent,
   byAPerson: WhetherSaidByAPerson.saidByAPerson,
@@ -100,7 +106,7 @@ final translatedEvents = <AdmissibleEvent>[
     from: from,
     key: key,
     message: message,
-    change: const Edited(text: 'hello'),
+    change: Edited(text: ReceivedText.withBadCharactersReplaced('hello')),
   ),
   MessageChanged(
     addressInExternalSystem: addressInExternalSystem,
@@ -121,7 +127,11 @@ final translatedEvents = <AdmissibleEvent>[
     from: from,
     key: key,
     to: message,
-    verdict: ProposedCorrectionVerdict({'note': 'not yet'}),
+    verdict: ProposedCorrectionVerdict({
+      InputFieldId.parse('note')!: ReceivedText.withBadCharactersReplaced(
+        'not yet',
+      ),
+    }),
   ),
   choseSettings,
 ];
