@@ -4,29 +4,27 @@ description: >-
   recorded of it, the key it is decided once by, and its translation into
   the docking station's terms, as every relay writes it and the docking
   station reads it.
-version: 0.10.0
+version: 0.11.0
 repository: https://github.com/intersyntactic/relayed_event_vocabulary
 
 environment:
   sdk: ^3.13.0
 
 dependencies:
-  checked_json: ^0.6.0
-  # A verdict on a message shown, which a translated event can carry.
-  is_annotation_shapes: ^0.8.0
+  checked_json: ^0.7.5
   # An entry's hash and kind, from the leaf type packages the logbook names
   # them in.
   is_content_id: ^0.2.1
-  is_logbook_format: ^0.9.0
-  # What people said and where replies go, declared there alone, so every
-  # package shares one type.
-  is_conversation_vocabulary: ^0.11.0
+  is_logbook_vocabulary: ^0.11.0
+  # What people said, where posts go and verdicts on messages shown,
+  # declared there alone, so every package shares one type.
+  is_conversation_vocabulary: ^0.13.0
   # A settings choice's model, sign-in and effort.
-  is_model_vocabulary: ^0.7.0
-  is_shapes: ^0.8.0
+  is_model_vocabulary: ^0.8.0
+  is_node_vocabulary: ^0.1.0
 
 dev_dependencies:
-  analyzer: ^14.7.0
-  is_web_address_vocabulary: ^0.3.0
+  analyzer: ^14.8.0
+  is_web_address_vocabulary: ^0.4.2
   lints: ^6.1.0
-  test: ^1.25.0
+  test: ^1.34.0

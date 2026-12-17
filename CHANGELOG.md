@@ -1,6 +1,44 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.11.0
+
+- Requires checked_json ^0.7.5, is_conversation_vocabulary ^0.13.0,
+  is_node_vocabulary ^0.1.0 (in place of is_shapes), is_model_vocabulary
+  ^0.8.0 and is_logbook_vocabulary ^0.11.0 (is_logbook_format renamed, in
+  its place). A relay moves with all of them, since their types are in
+  this package's API.
+- is_annotation_shapes is gone: `VerdictOnShownMessage` and its cases come
+  from is_conversation_vocabulary, where `ProposedCorrectionVerdict.inputs`
+  is `Map<InputFieldId, ReceivedText>`. `UserSaid.text` and `Edited.text`
+  are `ReceivedText` there too, built by
+  `ReceivedText.withBadCharactersReplaced`, so a translated event holds no
+  text that can't be encoded. The agent's outgoing message is a post:
+  `ReplyEndpoint` is `PostEndpoint`.
+- A translated event's JSON is written with its keys sorted, as checked_json
+  0.7 writes every object. Readers are unaffected.
+- `headFormat` is read as a whole number, so `2.0` reads as format 2 on the
+  VM as it already did on the web.
+- A translated event's `conversationEndpoint` field is `postEndpoint`, on
+  the wire and as `AddressedEvent.postEndpoint`, of type `PostEndpoint`;
+  its refusal part is `TranslatedEventPart.postEndpoint` ("a post
+  endpoint").
+- Translators are stateless. `TranslatesRelayedEvents` has no type
+  parameters: it is `source` and `Translations translate(RelayedEvent
+  event)`. `start`, `remember`, `nothingLearnt`, `learntFromJson` and
+  `learntToJson` are gone, and so is `translatorContractBreaks`, which
+  checked only the learnt line.
+- A delivery's entry is its head line, then the evidence: the learnt line
+  is gone. `encodeRelayedDelivery(event, translations:)` takes no
+  `learnt`. `readRelayedLearnt`, the `relayed_learning.dart` library,
+  `RelayedDelivery.learnt` and `RelayedDeliveryPart.learnt` are gone.
+- The head is format 2 (`DeliveryHeadFormat.second`), for both changes: it
+  holds `postEndpoint` where format 1 held `conversationEndpoint`, and no
+  learnt line follows it. Any change to what follows the head now bumps
+  the format too. Format 1 is dropped with the new logbook lifetime: a head
+  naming it is refused, and a 0.10.0 reader meeting a format-2 head returns
+  `EntryHeadNewerThanThisReads` before reading past it.
+
 ## 0.10.0
 
 - A delivery's head names its format: `{"headFormat": 1, "receivedAt",

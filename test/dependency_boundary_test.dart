@@ -33,10 +33,8 @@ bool _allowedPackage(String name) =>
     name.endsWith('_vocabulary') ||
     const {
       'checked_json',
-      'is_shapes',
       'is_content_id',
-      'is_logbook_format',
-      'is_annotation_shapes',
+      'is_logbook_vocabulary',
     }.contains(name);
 
 /// The Dart libraries that only compute: text, JSON and bytes, no I/O.

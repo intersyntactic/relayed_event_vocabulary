@@ -1,13 +1,13 @@
 // A relay's entry for one delivery is a wire contract: the relay writes
-// it, the docking station reads its head, the relay reads its learnt line
-// back, and a checker reads it all. These pin its bytes, hold each reader
-// to the lines it needs, and hold the head and the learnt line strict.
+// it, the docking station reads its head, and a checker reads it all.
+// These pin its bytes, hold each reader to the part it needs, and hold the
+// head strict.
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
-import 'package:is_logbook_format/is_logbook_format.dart' show Kind;
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:test/test.dart';
 
@@ -17,7 +17,6 @@ final _entry = ObjectId.parse('a' * 64)!;
 final _teams = RelayedEventSource.parse('teams')!;
 final _receivedAt = DateTime.utc(2026, 12, 14, 12, 34, 56);
 final _evidence = Uint8List.fromList(utf8.encode('{"type":"message"}'));
-final _learnt = JsonObject.of({'author': 'teams:t/p'});
 
 RelayedEvent _event([Uint8List? bytes]) => RelayedEvent(
   source: _teams,
@@ -25,21 +24,14 @@ RelayedEvent _event([Uint8List? bytes]) => RelayedEvent(
   bytes: bytes ?? _evidence,
 );
 
-(Kind, Uint8List) _written(
-  Translations translations, {
-  JsonObject? learnt,
-  Uint8List? evidence,
-}) => encodeRelayedDelivery(
-  _event(evidence),
-  translations: translations,
-  learnt: learnt ?? _learnt,
-);
+(Kind, Uint8List) _written(Translations translations, {Uint8List? evidence}) =>
+    encodeRelayedDelivery(_event(evidence), translations: translations);
 
 Uint8List _bytes(String text) => Uint8List.fromList(utf8.encode(text));
 
-/// A body of [head] and [learnt] as lines, then [_evidence].
-Uint8List _body(String head, [String learnt = '{}']) =>
-    Uint8List.fromList([...utf8.encode('$head\n$learnt\n'), ..._evidence]);
+/// A body of [head] as a line, then [_evidence].
+Uint8List _body(String head) =>
+    Uint8List.fromList([...utf8.encode('$head\n'), ..._evidence]);
 
 final _goodHead = jsonEncode(
   encodeDeliveryHead(_receivedAt, Translations.one(Translated(said))),
@@ -68,16 +60,15 @@ Matcher _refusedWith(String why) => isA<EntryRefused<Object?>>().having(
 );
 
 void main() {
-  test('a delivery is written as a head line, a learnt line, then the '
-      'evidence as it came', () {
+  test('a delivery is written as a head line, then the evidence as it '
+      'came', () {
     final (kind, body) = _written(Translations.one(const NothingToAdmit()));
     expect(kind, Kind.parse('teams-event'));
     expect(
       body,
       _bytes(
-        '{"headFormat":1,"receivedAt":"2026-12-14T12:34:56.000Z",'
+        '{"headFormat":2,"receivedAt":"2026-12-14T12:34:56.000Z",'
         '"translations":["nothing-to-admit"]}\n'
-        '{"author":"teams:t/p"}\n'
         '{"type":"message"}',
       ),
     );
@@ -92,21 +83,18 @@ void main() {
     expect(translation.receivedAt, _receivedAt);
     expect(_encoded(translation.translations), _encoded(_everyTranslation));
 
-    expect(readRelayedLearnt(kind, body), _learnt);
-
     final delivery = _read(RelayedDelivery.read(_entry, kind, body));
     expect(
       _encoded(delivery.translation.translations),
       _encoded(_everyTranslation),
     );
-    expect(delivery.learnt, _learnt);
     expect(delivery.event.source, _teams);
     expect(delivery.event.receivedAt, _receivedAt);
     expect(delivery.event.bytes, _evidence);
   });
 
-  test('evidence of any bytes reads back exactly, and the head and the '
-      'learnt line read the same whatever it holds', () {
+  test('evidence of any bytes reads back exactly, and the head reads the '
+      'same whatever it holds', () {
     for (final evidence in [
       Uint8List(0),
       _bytes('line one\nline two\n'),
@@ -126,7 +114,6 @@ void main() {
         _read(RelayedTranslation.read(_entry, kind, body)).receivedAt,
         _receivedAt,
       );
-      expect(readRelayedLearnt(kind, body), _learnt);
     }
   });
 
@@ -136,46 +123,24 @@ void main() {
     expect(() => delivery.event.bytes[0] = 0, throwsUnsupportedError);
   });
 
-  test('a learnt line text holding a line end is still one line', () {
-    final (kind, body) = _written(
-      Translations.one(const NothingToAdmit()),
-      learnt: JsonObject.of({'name': 'two\nlines'}),
-    );
-    expect(readRelayedLearnt(kind, body), {'name': 'two\nlines'});
+  test('the docking station reads the head without the evidence', () {
     expect(
-      _read(RelayedDelivery.read(_entry, kind, body)).event.bytes,
-      _evidence,
+      RelayedTranslation.read(_entry, _teams.kind, _bytes('$_goodHead\n{')),
+      isA<EntryRead<RelayedTranslation>>(),
     );
   });
 
-  test('the docking station reads the head without the learnt line or the '
-      'evidence', () {
-    final headOnly = _bytes('$_goodHead\n');
-    expect(
-      RelayedTranslation.read(_entry, _teams.kind, headOnly),
-      isA<EntryRead<RelayedTranslation>>(),
+  test('a head-only entry is a delivery with no evidence', () {
+    final delivery = _read(
+      RelayedDelivery.read(_entry, _teams.kind, _bytes('$_goodHead\n')),
     );
-    expect(
-      RelayedTranslation.read(_entry, _teams.kind, _body(_goodHead, '{')),
-      isA<EntryRead<RelayedTranslation>>(),
-    );
-    expect(
-      RelayedDelivery.read(_entry, _teams.kind, headOnly),
-      _refusedWith('`learnt` is not one line'),
-    );
-  });
-
-  test('a relay reads its learnt line without parsing the head', () {
-    expect(readRelayedLearnt(_teams.kind, _body('not json', '{"a":1}')), {
-      'a': 1,
-    });
+    expect(delivery.event.bytes, isEmpty);
   });
 
   test('a kind that is no relayed delivery\'s is none of these', () {
     final body = _body(_goodHead);
     final kind = Kind.parse('event-admitted-to-mission')!;
     expect(RelayedTranslation.read(_entry, kind, body), isNull);
-    expect(readRelayedLearnt(kind, body), isNull);
     expect(RelayedDelivery.read(_entry, kind, body), isNull);
   });
 
@@ -244,40 +209,6 @@ void main() {
       ),
       _refusedWith('`head`'),
       reason: 'a head that is not UTF-8',
-    );
-  });
-
-  test('a learnt line that is not one JSON object is refused', () {
-    for (final learnt in [
-      '[]',
-      '1',
-      '"learnt"',
-      '{',
-      '{"a":1,"a":1}',
-      '{} {}',
-    ]) {
-      const why = '`learnt` is not one line holding a JSON object';
-      expect(
-        () => readRelayedLearnt(_teams.kind, _body(_goodHead, learnt)),
-        throwsA(
-          isA<RefusalHoldingNoSentText>().having(
-            (r) => r.message,
-            'message',
-            contains(why),
-          ),
-        ),
-        reason: learnt,
-      );
-      expect(
-        RelayedDelivery.read(_entry, _teams.kind, _body(_goodHead, learnt)),
-        _refusedWith(why),
-        reason: learnt,
-      );
-    }
-    expect(
-      () => readRelayedLearnt(_teams.kind, _bytes('$_goodHead\n{}')),
-      throwsA(isA<RefusalHoldingNoSentText>()),
-      reason: 'a learnt line with no line end',
     );
   });
 

@@ -1,14 +1,14 @@
 /// A relayed delivery's translations, read from its entry's head alone.
 ///
-/// This is what the docking station reads. It never reaches the learnt line
-/// or the evidence, so the bytes a stranger sent never pass through it.
+/// This is what the docking station reads. It never reaches the evidence,
+/// so the bytes a stranger sent never pass through it.
 library;
 
 import 'dart:typed_data' show Uint8List;
 
-import 'package:checked_json/checked_json.dart' show JsonObject;
+import 'package:checked_json/checked_json.dart' show JsonObject, wholeNumber;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
-import 'package:is_logbook_format/is_logbook_format.dart' show Kind;
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
 
 import 'delivery_lines.dart';
 import 'refusal.dart';
@@ -20,7 +20,8 @@ import 'translated_event_wire.dart';
 ///
 /// Any change to what a head may hold bumps the format: a new or changed
 /// field, a new translated-event case or field, a new value of a field that
-/// takes a fixed set, a new translation marker. A reader then tells a head
+/// takes a fixed set, a new translation marker. So does any change to what
+/// follows the head in the entry. A reader then tells a head
 /// it can't read because it is broken from one written by a newer
 /// vocabulary. test/head_format_test.dart pins what each format holds, so
 /// a change that doesn't bump it fails there.
@@ -30,9 +31,10 @@ import 'translated_event_wire.dart';
 ///
 /// A reader reads every format of the current logbook lifetime, since
 /// relays update after the docking station, so a new station meets older
-/// heads. A new lifetime may drop formats no relay writes any more.
+/// heads. A new lifetime may drop formats no relay writes any more: one
+/// whose relays all start on the new vocabulary reads only its format.
 enum DeliveryHeadFormat {
-  first(1);
+  second(2);
 
   const DeliveryHeadFormat(this.number);
 
@@ -40,7 +42,7 @@ enum DeliveryHeadFormat {
   final int number;
 
   /// The format [encodeDeliveryHead] writes.
-  static const written = first;
+  static const written = second;
 
   /// The format numbered [number]; null for none this package reads.
   static DeliveryHeadFormat? ofNumber(int number) {
@@ -52,7 +54,7 @@ enum DeliveryHeadFormat {
 }
 
 /// What reading a relayed delivery's entry found: [EntryRead], with what
-/// was read; [EntryRefused], a head or learnt line broken under a format
+/// was read; [EntryRefused], an entry broken under a format
 /// this package reads; or [EntryHeadNewerThanThisReads], a head written by
 /// a newer vocabulary, which only a newer reader can decide.
 sealed class ReadOfRelayedEntry<T> {
@@ -117,9 +119,9 @@ final class RelayedTranslation {
   ///
   /// The head's `headFormat` is read first. A format newer than any this
   /// package reads is [EntryHeadNewerThanThisReads], whatever else the head
-  /// holds. A head that is not one line holding a JSON object with an
-  /// integer `headFormat` of 1 or more, or that is broken under its format,
-  /// is [EntryRefused].
+  /// holds. A head that is not one line holding a JSON object with a whole
+  /// number `headFormat`, that names an older format this package no longer
+  /// reads, or that is broken under its format, is [EntryRefused].
   static ReadOfRelayedEntry<RelayedTranslation>? read(
     ObjectId entry,
     Kind kind,
@@ -130,17 +132,16 @@ final class RelayedTranslation {
     try {
       final (head, _) = splitLine(body, RelayedDeliveryPart.head);
       final json = jsonObjectLine(head, RelayedDeliveryPart.head);
-      final number = switch (json.raw(_headFormatField)) {
-        final int number => number,
-        _ => throw refused(RelayedDeliveryPart.headFormat),
-      };
+      final number =
+          wholeNumber(json.raw(_headFormatField)) ??
+          (throw refused(RelayedDeliveryPart.headFormat));
       if (number > DeliveryHeadFormat.values.last.number) {
         return EntryHeadNewerThanThisReads(number);
       }
       final (receivedAt, translations) = switch (DeliveryHeadFormat.ofNumber(
         number,
       )) {
-        DeliveryHeadFormat.first => _decodeFirstFormat(json),
+        DeliveryHeadFormat.second => _decodeSecondFormat(json),
         null => throw refused(RelayedDeliveryPart.headFormat),
       };
       return EntryRead(
@@ -166,7 +167,7 @@ const _unreadable = 'unreadable';
 /// The head of a delivery's entry, in [DeliveryHeadFormat.written], as one
 /// line:
 ///
-///     {"headFormat": 1, "receivedAt": <UTC time>,
+///     {"headFormat": 2, "receivedAt": <UTC time>,
 ///      "translations": [<translation>, ...]}
 ///
 /// where each translation is a translated event as [encodeTranslatedEvent]
@@ -185,9 +186,9 @@ JsonObject encodeDeliveryHead(DateTime receivedAt, Translations translations) =>
       ],
     });
 
-/// [head], in [DeliveryHeadFormat.first], read back; a
+/// [head], in [DeliveryHeadFormat.second], read back; a
 /// [RefusalHoldingNoSentText] for anything that format doesn't hold.
-(DateTime, Translations) _decodeFirstFormat(JsonObject head) {
+(DateTime, Translations) _decodeSecondFormat(JsonObject head) {
   const fields = {_headFormatField, _receivedAtField, _translationsField};
   if (head.keys.length != fields.length || !fields.every(head.has)) {
     throw refused(RelayedDeliveryPart.headFields);

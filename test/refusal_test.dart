@@ -506,10 +506,10 @@ void main() {
           }),
         ),
       ),
-      'event conversation endpoint': _refusal(
+      'event post endpoint': _refusal(
         () => decodeTranslatedEvent(
           translated.withFields({
-            'conversationEndpoint': {_sent: 1},
+            'postEndpoint': {_sent: 1},
           }),
         ),
       ),
@@ -573,12 +573,6 @@ void main() {
           _entry,
           _kind,
           Uint8List.fromList(utf8.encode('{"$_sent"\n{}\n')),
-        ),
-      ),
-      'delivery learnt line': _refusal(
-        () => readRelayedLearnt(
-          _kind,
-          Uint8List.fromList(utf8.encode('${jsonEncode(_head)}\n["$_sent"]\n')),
         ),
       ),
     };

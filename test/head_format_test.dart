@@ -94,11 +94,12 @@ Map<String, Object?> _writtenShape() {
 }
 
 /// What each head format holds. A test below fails when the written shape
-/// differs from the newest one's: bump [DeliveryHeadFormat], read the old
-/// format alongside the new, and add the new shape here.
-const _shapes = <int, Map<String, Object?>>{1: _firstFormat};
+/// differs from the newest one's: bump [DeliveryHeadFormat] and pin the new
+/// shape here. Keep reading an older format only while relays of the
+/// current logbook lifetime still write it.
+const _shapes = <int, Map<String, Object?>>{2: _secondFormat};
 
-const _firstFormat = <String, Object?>{
+const _secondFormat = <String, Object?>{
   "head": ["headFormat", "receivedAt", "translations"],
   "markers": ["nothing-to-admit", "unreadable"],
   "cases": {
@@ -117,14 +118,14 @@ const _firstFormat = <String, Object?>{
       "change.shape",
       "change.text",
       "containingAddress",
-      "conversationEndpoint",
-      "conversationEndpoint.addressPrefix",
-      "conversationEndpoint.addressPrefix.origin",
-      "conversationEndpoint.addressPrefix.pathPrefix",
-      "conversationEndpoint.case",
       "from",
       "key",
       "message",
+      "postEndpoint",
+      "postEndpoint.addressPrefix",
+      "postEndpoint.addressPrefix.origin",
+      "postEndpoint.addressPrefix.pathPrefix",
+      "postEndpoint.case",
     ],
     "message-said": [
       "addressInExternalSystem",
@@ -132,11 +133,6 @@ const _firstFormat = <String, Object?>{
       "byAPerson",
       "case",
       "containingAddress",
-      "conversationEndpoint",
-      "conversationEndpoint.addressPrefix",
-      "conversationEndpoint.addressPrefix.origin",
-      "conversationEndpoint.addressPrefix.pathPrefix",
-      "conversationEndpoint.case",
       "conversationKind",
       "forTheAgent",
       "key",
@@ -145,20 +141,25 @@ const _firstFormat = <String, Object?>{
       "node.shape",
       "node.source",
       "node.text",
+      "postEndpoint",
+      "postEndpoint.addressPrefix",
+      "postEndpoint.addressPrefix.origin",
+      "postEndpoint.addressPrefix.pathPrefix",
+      "postEndpoint.case",
     ],
     "person-asked-to-close-trajectory": [
       "addressInExternalSystem",
       "addressedTo",
       "case",
       "containingAddress",
-      "conversationEndpoint",
-      "conversationEndpoint.addressPrefix",
-      "conversationEndpoint.addressPrefix.origin",
-      "conversationEndpoint.addressPrefix.pathPrefix",
-      "conversationEndpoint.case",
       "from",
       "key",
       "message",
+      "postEndpoint",
+      "postEndpoint.addressPrefix",
+      "postEndpoint.addressPrefix.origin",
+      "postEndpoint.addressPrefix.pathPrefix",
+      "postEndpoint.case",
       "trajectory",
     ],
     "person-chose-call-settings": [
@@ -166,15 +167,15 @@ const _firstFormat = <String, Object?>{
       "addressedTo",
       "case",
       "containingAddress",
-      "conversationEndpoint",
-      "conversationEndpoint.addressPrefix",
-      "conversationEndpoint.addressPrefix.origin",
-      "conversationEndpoint.addressPrefix.pathPrefix",
-      "conversationEndpoint.case",
       "from",
       "how",
       "key",
       "on",
+      "postEndpoint",
+      "postEndpoint.addressPrefix",
+      "postEndpoint.addressPrefix.origin",
+      "postEndpoint.addressPrefix.pathPrefix",
+      "postEndpoint.case",
       "settings",
       "settings.effort",
       "settings.model",
@@ -185,13 +186,13 @@ const _firstFormat = <String, Object?>{
       "addressedTo",
       "case",
       "containingAddress",
-      "conversationEndpoint",
-      "conversationEndpoint.addressPrefix",
-      "conversationEndpoint.addressPrefix.origin",
-      "conversationEndpoint.addressPrefix.pathPrefix",
-      "conversationEndpoint.case",
       "from",
       "key",
+      "postEndpoint",
+      "postEndpoint.addressPrefix",
+      "postEndpoint.addressPrefix.origin",
+      "postEndpoint.addressPrefix.pathPrefix",
+      "postEndpoint.case",
       "to",
       "verdict",
       "verdict.inputs",
@@ -257,6 +258,18 @@ void main() {
     expect(_readHead(jsonEncode(_head)), isA<EntryRead<RelayedTranslation>>());
   });
 
+  test('a format spelt as a whole double reads as that format, as a web '
+      'build reads every whole number', () {
+    final written = DeliveryHeadFormat.written.number;
+    expect(
+      _readHead(
+        jsonEncode(_head)
+            .replaceFirst('"headFormat":$written', '"headFormat":$written.0'),
+      ),
+      isA<EntryRead<RelayedTranslation>>(),
+    );
+  });
+
   test('a head in a newer format is told apart from a broken one, whatever '
       'else it holds', () {
     final newest = DeliveryHeadFormat.values.last.number;
@@ -284,9 +297,11 @@ void main() {
     }
   });
 
-  test('a head with no format, or one that is no format, is refused', () {
+  test('a head with no format, one that is no format, or one from an '
+      'earlier lifetime, is refused', () {
     for (final head in [
       _head.without({'headFormat'}),
+      _head.withFields({'headFormat': 1}),
       _head.withFields({'headFormat': '1'}),
       _head.withFields({'headFormat': 1.5}),
       _head.withFields({'headFormat': 0}),

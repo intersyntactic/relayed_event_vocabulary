@@ -1,5 +1,5 @@
-/// The lines a relayed delivery's entry is made of: a head, a learnt line,
-/// then the evidence. Each reader takes only as many lines as it needs.
+/// The head line a relayed delivery's entry starts with, and the evidence
+/// after it. Each reader reads only as far as it needs.
 library;
 
 import 'dart:convert' show utf8;
@@ -13,15 +13,17 @@ import 'refusal.dart';
 /// The parts of a relayed delivery's entry its readers can refuse.
 enum RelayedDeliveryPart implements RefusablePart {
   head('head', 'one line holding a JSON object'),
-  headFormat('headFormat', 'a head format: an integer of 1 or more'),
+  headFormat(
+    'headFormat',
+    'a head format: one this package reads, or a newer one',
+  ),
   headFields('head', 'exactly `headFormat`, `receivedAt` and `translations`'),
   receivedAt('receivedAt', 'a time in UTC'),
   translations('translations', 'a list of one or more translations'),
   translation(
     'translations',
     'translated events, "nothing-to-admit" or "unreadable"',
-  ),
-  learnt('learnt', 'one line holding a JSON object');
+  );
 
   const RelayedDeliveryPart(this.field, this.wanted);
 
@@ -32,7 +34,7 @@ enum RelayedDeliveryPart implements RefusablePart {
   final String wanted;
 }
 
-/// The byte that ends the head and the learnt line. Compact JSON never
+/// The byte that ends the head. Compact JSON never
 /// holds one, since it escapes every control character in a string, and
 /// no UTF-8 sequence of more than one byte holds one.
 const _lineEnd = 0x0a;
