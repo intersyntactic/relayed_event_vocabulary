@@ -55,7 +55,7 @@ const translatedEventNodeShapes = <String, Set<String>>{
 /// `"change"`, a [WhatChanged]; `actors-joined-address`, with `"from"?` and
 /// `"joiners"`; `shown-message-judged`, with `"from"`, `"to"` and
 /// `"verdict"`, a [VerdictOnShownMessage]; `person-chose-call-settings`,
-/// with `"from"`, `"on"`, `"settings"` (the sign-in, model and effort, as a
+/// with `"from"`, `"on"`, `"settings"` (the account, model and effort, as a
 /// `call-settings-chosen` entry writes them) and `"how"`;
 /// `person-asked-to-close-trajectory`, with `"from"`, `"message"` and
 /// `"trajectory"`.

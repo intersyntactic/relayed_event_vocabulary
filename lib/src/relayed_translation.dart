@@ -34,7 +34,7 @@ import 'translated_event_wire.dart';
 /// heads. A new lifetime may drop formats no relay writes any more: one
 /// whose relays all start on the new vocabulary reads only its format.
 enum DeliveryHeadFormat {
-  second(2);
+  third(3);
 
   const DeliveryHeadFormat(this.number);
 
@@ -42,7 +42,7 @@ enum DeliveryHeadFormat {
   final int number;
 
   /// The format [encodeDeliveryHead] writes.
-  static const written = second;
+  static const written = third;
 
   /// The format numbered [number]; null for none this package reads.
   static DeliveryHeadFormat? ofNumber(int number) {
@@ -141,7 +141,7 @@ final class RelayedTranslation {
       final (receivedAt, translations) = switch (DeliveryHeadFormat.ofNumber(
         number,
       )) {
-        DeliveryHeadFormat.second => _decodeSecondFormat(json),
+        DeliveryHeadFormat.third => _decodeThirdFormat(json),
         null => throw refused(RelayedDeliveryPart.headFormat),
       };
       return EntryRead(
@@ -186,9 +186,9 @@ JsonObject encodeDeliveryHead(DateTime receivedAt, Translations translations) =>
       ],
     });
 
-/// [head], in [DeliveryHeadFormat.second], read back; a
+/// [head], in [DeliveryHeadFormat.third], read back; a
 /// [RefusalHoldingNoSentText] for anything that format doesn't hold.
-(DateTime, Translations) _decodeSecondFormat(JsonObject head) {
+(DateTime, Translations) _decodeThirdFormat(JsonObject head) {
   const fields = {_headFormatField, _receivedAtField, _translationsField};
   if (head.keys.length != fields.length || !fields.every(head.has)) {
     throw refused(RelayedDeliveryPart.headFields);

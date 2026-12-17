@@ -97,9 +97,9 @@ Map<String, Object?> _writtenShape() {
 /// differs from the newest one's: bump [DeliveryHeadFormat] and pin the new
 /// shape here. Keep reading an older format only while relays of the
 /// current logbook lifetime still write it.
-const _shapes = <int, Map<String, Object?>>{2: _secondFormat};
+const _shapes = <int, Map<String, Object?>>{3: _thirdFormat};
 
-const _secondFormat = <String, Object?>{
+const _thirdFormat = <String, Object?>{
   "head": ["headFormat", "receivedAt", "translations"],
   "markers": ["nothing-to-admit", "unreadable"],
   "cases": {
@@ -177,9 +177,9 @@ const _secondFormat = <String, Object?>{
       "postEndpoint.addressPrefix.pathPrefix",
       "postEndpoint.case",
       "settings",
+      "settings.account",
       "settings.effort",
       "settings.model",
-      "settings.signIn",
     ],
     "shown-message-judged": [
       "addressInExternalSystem",
@@ -302,6 +302,7 @@ void main() {
     for (final head in [
       _head.without({'headFormat'}),
       _head.withFields({'headFormat': 1}),
+      _head.withFields({'headFormat': 2}),
       _head.withFields({'headFormat': '1'}),
       _head.withFields({'headFormat': 1.5}),
       _head.withFields({'headFormat': 0}),

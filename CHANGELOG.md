@@ -1,6 +1,16 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.12.0
+
+- Requires is_conversation_vocabulary ^0.14.0, is_model_vocabulary ^0.10.0
+  and checked_json ^0.7.6. A sign-in is now an account: the call settings a
+  person chooses are a `ModelAndAccount`, and their wire field is
+  `settings.account` (it was `settings.signIn`). The refusal says "a model
+  and its account".
+- The head is format 3, and format 2 is refused, since its call settings
+  name a sign-in. A relay writes format 3 from this version.
+
 ## 0.11.0
 
 - Requires checked_json ^0.7.5, is_conversation_vocabulary ^0.13.0,

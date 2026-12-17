@@ -17,7 +17,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         VerdictOnShownMessage,
         WhatChanged;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
-    show Effort, ModelAndSignIn;
+    show Effort, ModelAndAccount;
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
     show ActorId, TrajectoryId;
 
@@ -117,7 +117,7 @@ sealed class AddressedEvent {
   /// The bot the event was sent to, as the external system verified it, such
   /// as the audience of the token Teams signed it with. Null when the module
   /// can't verify who it was sent to. A fact of the event, not which pool or
-  /// sign-in the bot is: those belong to whoever keeps the pools.
+  /// account the bot is: those belong to whoever keeps the pools.
   final ActorId? addressedTo;
 
   /// Where the agent's posts in answer to it go, such as a Teams
@@ -348,7 +348,7 @@ final class PersonChoseCallSettings extends EventAboutEarlierMessage {
   /// The message the person chose the settings on, as it was sent.
   final SourceMessageId on;
 
-  final ModelAndSignIn settings;
+  final ModelAndAccount settings;
 
   final Effort effort;
 

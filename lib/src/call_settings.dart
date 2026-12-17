@@ -6,7 +6,7 @@ library;
 import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
-    show Effort, ModelAndSignIn;
+    show Effort, ModelAndAccount;
 
 import 'refusal.dart';
 
@@ -82,16 +82,16 @@ final class AcceptedProposal extends HowCallSettingsWereChosen {
 }
 
 /// [settings] and [effort] as a choice's `settings` field writes them: the
-/// sign-in and model, and the effort beside them. The choice entry and the
+/// account and model, and the effort beside them. The choice entry and the
 /// translated event a module writes for a choice share it.
 Map<String, Object?> encodeCallSettings(
-  ModelAndSignIn settings,
+  ModelAndAccount settings,
   Effort effort,
 ) => {...settings.toJson(), 'effort': effort.wire};
 
 /// `settings` read back as [encodeCallSettings] wrote it; a
 /// [FormatException] naming the part for anything else.
-(ModelAndSignIn, Effort) decodeCallSettings(Object? raw) {
+(ModelAndAccount, Effort) decodeCallSettings(Object? raw) {
   final object = JsonObject.parse(raw);
   if (object == null) {
     throw refused(TranslatedEventPart.settings);
@@ -103,7 +103,7 @@ Map<String, Object?> encodeCallSettings(
   return (
     replacingForeignRefusal(
       TranslatedEventPart.settingsModel,
-      () => ModelAndSignIn.fromJson(object.without(const {'effort'})),
+      () => ModelAndAccount.fromJson(object.without(const {'effort'})),
     ),
     effort,
   );
