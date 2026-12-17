@@ -523,10 +523,10 @@ void main() {
           }),
         ),
       ),
-      'choice sign-in': _refusal(
+      'choice account': _refusal(
         () => decodeTranslatedEvent(
           settings.withFields({
-            'settings': settingsField.withFields({'signIn': _sent}),
+            'settings': settingsField.withFields({'account': _sent}),
           }),
         ),
       ),

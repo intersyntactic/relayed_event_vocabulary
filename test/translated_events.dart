@@ -13,7 +13,8 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         UserSaid;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
-    show Effort, ModelAndSignIn, ModelName, ModelSignInName;
+    show Effort, ModelAndAccount, ModelName;
+import 'package:is_account_vocabulary/is_account_vocabulary.dart' show Account;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
     show ActorId, TrajectoryId;
@@ -87,8 +88,8 @@ final choseSettings = PersonChoseCallSettings(
   from: from,
   key: key,
   on: message,
-  settings: ModelAndSignIn(
-    signIn: ModelSignInName.parse('cam-chatgpt')!,
+  settings: ModelAndAccount(
+    account: Account.parse('cam-chatgpt')!,
     model: ModelName.parse('gpt-6.2-sol')!,
   ),
   effort: Effort.high,

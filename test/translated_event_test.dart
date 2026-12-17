@@ -163,7 +163,7 @@ void main() {
     expect(
       encodeTranslatedEvent(choseSettings).asUncheckedMap(),
       containsPair('settings', {
-        'signIn': 'cam-chatgpt',
+        'account': 'cam-chatgpt',
         'model': 'gpt-6.2-sol',
         'effort': 'high',
       }),
@@ -270,7 +270,7 @@ void main() {
       }).asUncheckedMap(): '`settings.effort` is not an effort level',
       settings.withFields({
         'settings': settingsField.withFields({'temperature': 1}),
-      }).asUncheckedMap(): '`settings` is not a model and its sign-in',
+      }).asUncheckedMap(): '`settings` is not a model and its account',
     };
     for (final MapEntry(key: json, value: why) in bad.entries) {
       expect(

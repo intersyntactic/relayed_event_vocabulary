@@ -49,7 +49,7 @@ enum TranslatedEventPart implements RefusablePart {
   howAccepted('how.accepted', 'an entry hash'),
   settings('settings', 'a JSON object'),
   settingsEffort('settings.effort', 'an effort level'),
-  settingsModel('settings', 'a model and its sign-in');
+  settingsModel('settings', 'a model and its account');
 
   const TranslatedEventPart(this.field, this.wanted);
 
