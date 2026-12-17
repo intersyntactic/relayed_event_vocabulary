@@ -94,8 +94,9 @@ Map<String, Object?> _writtenShape() {
 }
 
 /// What each head format holds. A test below fails when the written shape
-/// differs from the newest one's: bump [DeliveryHeadFormat], read the old
-/// format alongside the new, and add the new shape here.
+/// differs from the newest one's: bump [DeliveryHeadFormat] and pin the new
+/// shape here. Keep reading an older format only while relays of the
+/// current logbook lifetime still write it.
 const _shapes = <int, Map<String, Object?>>{2: _secondFormat};
 
 const _secondFormat = <String, Object?>{

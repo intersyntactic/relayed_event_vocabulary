@@ -13,7 +13,10 @@ import 'refusal.dart';
 /// The parts of a relayed delivery's entry its readers can refuse.
 enum RelayedDeliveryPart implements RefusablePart {
   head('head', 'one line holding a JSON object'),
-  headFormat('headFormat', 'a head format: an integer of 1 or more'),
+  headFormat(
+    'headFormat',
+    'a head format: one this package reads, or a newer one',
+  ),
   headFields('head', 'exactly `headFormat`, `receivedAt` and `translations`'),
   receivedAt('receivedAt', 'a time in UTC'),
   translations('translations', 'a list of one or more translations'),

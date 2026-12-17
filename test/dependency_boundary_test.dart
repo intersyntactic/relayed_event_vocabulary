@@ -35,7 +35,6 @@ bool _allowedPackage(String name) =>
       'checked_json',
       'is_content_id',
       'is_logbook_vocabulary',
-      'is_unicode_text',
     }.contains(name);
 
 /// The Dart libraries that only compute: text, JSON and bytes, no I/O.

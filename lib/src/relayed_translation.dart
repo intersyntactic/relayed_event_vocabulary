@@ -31,7 +31,8 @@ import 'translated_event_wire.dart';
 ///
 /// A reader reads every format of the current logbook lifetime, since
 /// relays update after the docking station, so a new station meets older
-/// heads. A new lifetime may drop formats no relay writes any more.
+/// heads. A new lifetime may drop formats no relay writes any more: one
+/// whose relays all start on the new vocabulary reads only its format.
 enum DeliveryHeadFormat {
   second(2);
 
@@ -118,9 +119,9 @@ final class RelayedTranslation {
   ///
   /// The head's `headFormat` is read first. A format newer than any this
   /// package reads is [EntryHeadNewerThanThisReads], whatever else the head
-  /// holds. A head that is not one line holding a JSON object with an
-  /// integer `headFormat` of 1 or more, or that is broken under its format,
-  /// is [EntryRefused].
+  /// holds. A head that is not one line holding a JSON object with a whole
+  /// number `headFormat`, that names an older format this package no longer
+  /// reads, or that is broken under its format, is [EntryRefused].
   static ReadOfRelayedEntry<RelayedTranslation>? read(
     ObjectId entry,
     Kind kind,

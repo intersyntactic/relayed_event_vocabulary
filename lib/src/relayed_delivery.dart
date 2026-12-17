@@ -20,7 +20,6 @@ import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart'
     show Kind, SenderWritableKind;
 
 import 'delivery_lines.dart';
-import 'refusal.dart';
 import 'relayed_event.dart';
 import 'relayed_translation.dart';
 import 'translated_event.dart';
@@ -53,25 +52,23 @@ final class RelayedDelivery {
     ),
   };
 
+  /// [body] past its head, which [translation] was read from, so its line
+  /// end is there to split at.
   static ReadOfRelayedEntry<RelayedDelivery> _readPastHead(
     RelayedTranslation translation,
     Uint8List body,
   ) {
-    try {
-      final (_, evidence) = splitLine(body, RelayedDeliveryPart.head);
-      return EntryRead(
-        RelayedDelivery._(
-          translation: translation,
-          event: RelayedEvent(
-            source: translation.source,
-            receivedAt: translation.receivedAt,
-            bytes: evidence,
-          ),
+    final (_, evidence) = splitLine(body, RelayedDeliveryPart.head);
+    return EntryRead(
+      RelayedDelivery._(
+        translation: translation,
+        event: RelayedEvent(
+          source: translation.source,
+          receivedAt: translation.receivedAt,
+          bytes: evidence,
         ),
-      );
-    } on RefusalHoldingNoSentText catch (refusal) {
-      return EntryRefused(refusal);
-    }
+      ),
+    );
   }
 }
 
