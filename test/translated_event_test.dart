@@ -41,10 +41,9 @@ void _refusedWhenMissingOr(String field, List<Object?> wrong) {
 }
 
 const _postEndpointField =
-    '"postEndpoint":{"addressPrefix":'
-    '{"origin":"https://smba.trafficmanager.net",'
-    '"pathPrefix":"/amer/v3/conversations/19:x/activities/"},'
-    '"case":"under-web-address"}';
+    '"postEndpoint":{"pinned":{"conversation":"19:x",'
+    '"serviceUrl":"https://smba.trafficmanager.net/amer/"},'
+    '"platform":"teams"}';
 
 void main() {
   group('the kind of conversation something said was in', () {
@@ -193,15 +192,16 @@ void main() {
     }
   });
 
-  test('a post endpoint with an extra field, on it or in its address '
-      'prefix, is refused', () {
+  test('a post endpoint with an extra field, no pins, a pin that is no '
+      'name or an unknown platform is refused', () {
     final good = encodePostEndpoint(postEndpoint);
-    final prefix = good.object('addressPrefix');
     for (final endpoint in [
       good.withFields({'extra': 1}),
+      good.withFields({'pinned': <String, Object?>{}}),
       good.withFields({
-        'addressPrefix': prefix.withFields({'extra': 1}),
+        'pinned': {'not a name': '19:x'},
       }),
+      good.withFields({'platform': 'myspace'}),
     ]) {
       expect(
         () => decodeTranslatedEvent(

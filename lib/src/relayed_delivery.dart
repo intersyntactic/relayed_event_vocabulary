@@ -3,7 +3,7 @@
 ///
 /// The entry's kind is `<source>-event`. Its body is two parts:
 ///
-///     {"headFormat": 2, "receivedAt": <UTC time>, "translations": [...]}\n
+///     {"headFormat": 4, "receivedAt": <UTC time>, "translations": [...]}\n
 ///     <evidence: the bytes the relay keeps of the delivery>
 ///
 /// The head is compact JSON, which never holds a raw line end, so the first

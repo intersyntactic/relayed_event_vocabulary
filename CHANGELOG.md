@@ -1,6 +1,18 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.13.0
+
+- Requires is_conversation_vocabulary ^0.15.0. A translated event's
+  `postEndpoint` is that package's one `PostEndpoint`: the conversation's
+  platform and its pinned values, written
+  `{"platform": <source>, "pinned": {<name>: <value>, ...}}`. It names no
+  post shape; the address a post may go to is the shape's, checked when a
+  post is granted.
+- The head is format 4, and format 3 is refused, since its post endpoints
+  are web-address cases. A relay writes format 4 from this version.
+- is_web_address_vocabulary is no longer a dev dependency.
+
 ## 0.12.0
 
 - Requires is_conversation_vocabulary ^0.14.0, is_model_vocabulary ^0.10.0

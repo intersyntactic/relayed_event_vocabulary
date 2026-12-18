@@ -2,11 +2,13 @@
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
+        AddressSource,
         ConversationKind,
         Deleted,
         Edited,
         InputFieldId,
-        PostsUnderWebAddress,
+        PinName,
+        PostEndpoint,
         ProposedCorrectionVerdict,
         ReceivedText,
         SourceMessageId,
@@ -18,8 +20,6 @@ import 'package:is_account_vocabulary/is_account_vocabulary.dart' show Account;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
     show ActorId, TrajectoryId;
-import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart'
-    show AddressPrefix, Origin, PathPrefix;
 
 final trajectoryHex = 'c' * 64;
 final addressInExternalSystem = AddressInExternalSystem.parse(
@@ -30,12 +30,10 @@ final key = EventKey.parse('message:1')!;
 final from = ActorId.parse('teams:t/p')!;
 final bot = ActorId.parse('teams:t/bot:app')!;
 final message = SourceMessageId.parse('19:x;messageid=1|1')!;
-final postEndpoint = PostsUnderWebAddress(
-  AddressPrefix.of(
-    Origin.parse('https://smba.trafficmanager.net')!,
-    PathPrefix.parse('/amer/v3/conversations/19:x/activities/')!,
-  ),
-);
+final postEndpoint = PostEndpoint.of(AddressSource.teams, {
+  PinName.parse('serviceUrl')!: 'https://smba.trafficmanager.net/amer/',
+  PinName.parse('conversation')!: '19:x',
+})!;
 
 final said = MessageSaid(
   addressInExternalSystem: addressInExternalSystem,
