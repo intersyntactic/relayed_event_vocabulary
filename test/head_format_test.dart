@@ -97,9 +97,9 @@ Map<String, Object?> _writtenShape() {
 /// differs from the newest one's: bump [DeliveryHeadFormat] and pin the new
 /// shape here. Keep reading an older format only while relays of the
 /// current logbook lifetime still write it.
-const _shapes = <int, Map<String, Object?>>{3: _thirdFormat};
+const _shapes = <int, Map<String, Object?>>{4: _fourthFormat};
 
-const _thirdFormat = <String, Object?>{
+const _fourthFormat = <String, Object?>{
   "head": ["headFormat", "receivedAt", "translations"],
   "markers": ["nothing-to-admit", "unreadable"],
   "cases": {
@@ -122,10 +122,10 @@ const _thirdFormat = <String, Object?>{
       "key",
       "message",
       "postEndpoint",
-      "postEndpoint.addressPrefix",
-      "postEndpoint.addressPrefix.origin",
-      "postEndpoint.addressPrefix.pathPrefix",
-      "postEndpoint.case",
+      "postEndpoint.pinned",
+      "postEndpoint.pinned.conversation",
+      "postEndpoint.pinned.serviceUrl",
+      "postEndpoint.platform",
     ],
     "message-said": [
       "addressInExternalSystem",
@@ -142,10 +142,10 @@ const _thirdFormat = <String, Object?>{
       "node.source",
       "node.text",
       "postEndpoint",
-      "postEndpoint.addressPrefix",
-      "postEndpoint.addressPrefix.origin",
-      "postEndpoint.addressPrefix.pathPrefix",
-      "postEndpoint.case",
+      "postEndpoint.pinned",
+      "postEndpoint.pinned.conversation",
+      "postEndpoint.pinned.serviceUrl",
+      "postEndpoint.platform",
     ],
     "person-asked-to-close-trajectory": [
       "addressInExternalSystem",
@@ -156,10 +156,10 @@ const _thirdFormat = <String, Object?>{
       "key",
       "message",
       "postEndpoint",
-      "postEndpoint.addressPrefix",
-      "postEndpoint.addressPrefix.origin",
-      "postEndpoint.addressPrefix.pathPrefix",
-      "postEndpoint.case",
+      "postEndpoint.pinned",
+      "postEndpoint.pinned.conversation",
+      "postEndpoint.pinned.serviceUrl",
+      "postEndpoint.platform",
       "trajectory",
     ],
     "person-chose-call-settings": [
@@ -172,10 +172,10 @@ const _thirdFormat = <String, Object?>{
       "key",
       "on",
       "postEndpoint",
-      "postEndpoint.addressPrefix",
-      "postEndpoint.addressPrefix.origin",
-      "postEndpoint.addressPrefix.pathPrefix",
-      "postEndpoint.case",
+      "postEndpoint.pinned",
+      "postEndpoint.pinned.conversation",
+      "postEndpoint.pinned.serviceUrl",
+      "postEndpoint.platform",
       "settings",
       "settings.account",
       "settings.effort",
@@ -189,10 +189,10 @@ const _thirdFormat = <String, Object?>{
       "from",
       "key",
       "postEndpoint",
-      "postEndpoint.addressPrefix",
-      "postEndpoint.addressPrefix.origin",
-      "postEndpoint.addressPrefix.pathPrefix",
-      "postEndpoint.case",
+      "postEndpoint.pinned",
+      "postEndpoint.pinned.conversation",
+      "postEndpoint.pinned.serviceUrl",
+      "postEndpoint.platform",
       "to",
       "verdict",
       "verdict.inputs",
@@ -303,6 +303,7 @@ void main() {
       _head.without({'headFormat'}),
       _head.withFields({'headFormat': 1}),
       _head.withFields({'headFormat': 2}),
+      _head.withFields({'headFormat': 3}),
       _head.withFields({'headFormat': '1'}),
       _head.withFields({'headFormat': 1.5}),
       _head.withFields({'headFormat': 0}),
