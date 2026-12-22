@@ -145,8 +145,7 @@ final class RelayedTranslation {
         null => throw refused(RelayedDeliveryPart.headFormat),
       };
       if (!translations.items.every(
-        (t) =>
-            t is! Translated || t.event.namesOnlyAddressesOn(source.platform),
+        (t) => t is! Translated || t.event.namesOnly(source.platform),
       )) {
         throw refused(RelayedDeliveryPart.translationPlatform);
       }

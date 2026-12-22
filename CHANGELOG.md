@@ -13,10 +13,14 @@ is published from.
   are web-address cases. A relay writes format 4 from this version.
 - A relay vouches only for its own platform. `RelayedTranslation.read`
   (and so `RelayedDelivery.read`) refuses a delivery when any translated
-  event's address, containing address or post endpoint names a platform
-  other than the delivery's source, such as a `teams-event` entry naming a
-  `slack:` address. The refusal is `RelayedDeliveryPart.translationPlatform`.
-  `AddressedEvent.namesOnlyAddressesOn` is the check.
+  event names an address, containing address, post endpoint or actor of a
+  platform other than the delivery's source, such as a `teams-event` entry
+  naming a `slack:` address or author. The actors are `addressedTo`,
+  `from`, the joiners and a quoted message's known author
+  (`AddressedEvent.actors`). The refusal is
+  `RelayedDeliveryPart.translationPlatform`; `AddressedEvent.namesOnly` is
+  the check.
+- Requires is_node_vocabulary ^0.1.1, for `ActorId.source`.
 - `RelayedEventSource` holds the conversation vocabulary's `PlatformName`,
   as `platform`, and `RelayedEventSource.of` makes one from it. A source is
   now parsed as a platform name: words of lowercase letters and digits
