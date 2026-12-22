@@ -193,7 +193,7 @@ void main() {
   });
 
   test('a post endpoint with an extra field, no pins, a pin that is no '
-      'name or an unknown platform is refused', () {
+      'name or a platform that is no name is refused', () {
     final good = encodePostEndpoint(postEndpoint);
     for (final endpoint in [
       good.withFields({'extra': 1}),
@@ -201,7 +201,7 @@ void main() {
       good.withFields({
         'pinned': {'not a name': '19:x'},
       }),
-      good.withFields({'platform': 'myspace'}),
+      good.withFields({'platform': 'My Space'}),
     ]) {
       expect(
         () => decodeTranslatedEvent(

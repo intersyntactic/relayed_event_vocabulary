@@ -18,7 +18,7 @@ dependencies:
   is_logbook_vocabulary: ^0.11.0
   # What people said, where posts go and verdicts on messages shown,
   # declared there alone, so every package shares one type.
-  is_conversation_vocabulary: ^0.15.0
+  is_conversation_vocabulary: ^0.16.0
   # A settings choice's model, sign-in and effort.
   is_model_vocabulary: ^0.10.0
   is_node_vocabulary: ^0.1.0

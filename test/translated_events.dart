@@ -2,7 +2,7 @@
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
-        AddressSource,
+        PlatformName,
         ConversationKind,
         Deleted,
         Edited,
@@ -30,7 +30,7 @@ final key = EventKey.parse('message:1')!;
 final from = ActorId.parse('teams:t/p')!;
 final bot = ActorId.parse('teams:t/bot:app')!;
 final message = SourceMessageId.parse('19:x;messageid=1|1')!;
-final postEndpoint = PostEndpoint.of(AddressSource.teams, {
+final postEndpoint = PostEndpoint.of(PlatformName.parse('teams')!, {
   PinName.parse('serviceUrl')!: 'https://smba.trafficmanager.net/amer/',
   PinName.parse('conversation')!: '19:x',
 })!;
