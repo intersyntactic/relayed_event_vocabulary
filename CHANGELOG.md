@@ -11,6 +11,17 @@ is published from.
   post is granted.
 - The head is format 4, and format 3 is refused, since its post endpoints
   are web-address cases. A relay writes format 4 from this version.
+- A relay vouches only for its own platform. `RelayedTranslation.read`
+  (and so `RelayedDelivery.read`) refuses a delivery when any translated
+  event's address, containing address or post endpoint names a platform
+  other than the delivery's source, such as a `teams-event` entry naming a
+  `slack:` address. The refusal is `RelayedDeliveryPart.translationPlatform`.
+  `AddressedEvent.namesOnlyAddressesOn` is the check.
+- `RelayedEventSource` holds the conversation vocabulary's `PlatformName`,
+  as `platform`, and `RelayedEventSource.of` makes one from it. A source is
+  now parsed as a platform name: words of lowercase letters and digits
+  joined by single hyphens, at most 32 characters, so `teams-` and
+  `teams--x` are no longer sources.
 - is_web_address_vocabulary is no longer a dev dependency.
 
 ## 0.12.0

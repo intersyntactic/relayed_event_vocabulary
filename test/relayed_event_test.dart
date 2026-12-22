@@ -34,7 +34,16 @@ void main() {
         reason: name,
       );
     }
-    for (final s in ['', 'Teams', '1teams', 'teams event', 'teams:x']) {
+    for (final s in [
+      '',
+      'Teams',
+      '1teams',
+      'teams event',
+      'teams:x',
+      'teams-',
+      'teams--x',
+      'a' * 33,
+    ]) {
       expect(RelayedEventSource.parse(s), isNull, reason: s);
     }
   });

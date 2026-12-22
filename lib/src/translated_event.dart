@@ -11,6 +11,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
         ConversationKind,
+        PlatformName,
         PostEndpoint,
         SourceMessageId,
         UserSaid,
@@ -129,6 +130,14 @@ sealed class AddressedEvent {
 
   /// Who it comes from, or null for no one the module can name.
   ActorId? get from;
+
+  /// Whether its address, the address containing it and its post endpoint
+  /// are all on [platform]: a relay vouches only for its own platform's
+  /// conversations, so a reader refuses an event naming another's.
+  bool namesOnlyAddressesOn(PlatformName platform) =>
+      addressInExternalSystem.platform == platform &&
+      (containingAddress?.platform ?? platform) == platform &&
+      (postEndpoint?.platform ?? platform) == platform;
 
   /// What "not decided twice" compares, within [addressInExternalSystem]: the
   /// same for two events that record one thing, as a redelivery does, and

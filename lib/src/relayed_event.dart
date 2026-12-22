@@ -4,25 +4,35 @@ library;
 
 import 'dart:typed_data' show Uint8List;
 
+import 'package:is_conversation_vocabulary/post_endpoint.dart'
+    show PlatformName;
 import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart'
     show Kind, SenderWritableKind;
 
-/// Where relayed events come from, such as `teams`: a lowercase letter, then
-/// lowercase letters, digits and `-`, as an address in an external system
-/// starts.
+/// Where relayed events come from: the [platform] whose relay records them,
+/// such as `teams`.
 ///
 /// Its relay records each event as an entry of [kind], `<source>-event`. The
 /// logbook's sender table lets one user write each kind, so an event's
 /// source is vouched for by who may write its kind, never by its body.
 final class RelayedEventSource {
-  const RelayedEventSource._(this.value);
+  const RelayedEventSource._(this.platform);
+
+  /// The source of [platform]'s relay.
+  const RelayedEventSource.of(PlatformName platform) : this._(platform);
+
+  /// The platform whose relay records these events. Every address a
+  /// translation of one names is on it.
+  final PlatformName platform;
 
   /// The source, as text.
-  final String value;
+  String get value => platform.value;
 
-  /// [s] as a source; null unless it is one.
-  static RelayedEventSource? parse(String s) =>
-      _name.hasMatch(s) ? RelayedEventSource._(s) : null;
+  /// [s] as a source; null unless it is a platform's name.
+  static RelayedEventSource? parse(String s) => switch (PlatformName.parse(s)) {
+    final platform? => RelayedEventSource._(platform),
+    null => null,
+  };
 
   /// The source whose relay records entries of [kind]; null when [kind] is
   /// not a relayed event's.
@@ -36,15 +46,14 @@ final class RelayedEventSource {
   /// no kind only the logbook service writes ends in `-event`.
   SenderWritableKind get kind => Kind.parse('$value$_suffix')!;
 
-  static final _name = RegExp(r'^[a-z][a-z0-9-]*$');
   static const _suffix = '-event';
 
   @override
   bool operator ==(Object other) =>
-      other is RelayedEventSource && other.value == value;
+      other is RelayedEventSource && other.platform == platform;
 
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => platform.hashCode;
 
   @override
   String toString() => value;

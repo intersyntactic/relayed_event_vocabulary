@@ -144,6 +144,12 @@ final class RelayedTranslation {
         DeliveryHeadFormat.fourth => _decodeFourthFormat(json),
         null => throw refused(RelayedDeliveryPart.headFormat),
       };
+      if (!translations.items.every(
+        (t) =>
+            t is! Translated || t.event.namesOnlyAddressesOn(source.platform),
+      )) {
+        throw refused(RelayedDeliveryPart.translationPlatform);
+      }
       return EntryRead(
         RelayedTranslation._(
           entry: entry,
