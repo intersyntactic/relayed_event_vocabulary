@@ -14,13 +14,15 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         PlatformName,
         PostEndpoint,
         SourceMessageId,
+        KnownAuthor,
+        Quote,
         UserSaid,
         VerdictOnShownMessage,
         WhatChanged;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
     show Effort, ModelAndAccount;
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
-    show ActorId, TrajectoryId;
+    show ActorId, ActorIdSource, TrajectoryId;
 
 import 'call_settings.dart' show HowCallSettingsWereChosen;
 import 'relayed_event.dart' show EventKey, RelayedEvent, RelayedEventSource;
@@ -131,13 +133,36 @@ sealed class AddressedEvent {
   /// Who it comes from, or null for no one the module can name.
   ActorId? get from;
 
-  /// Whether its address, the address containing it and its post endpoint
-  /// are all on [platform]: a relay vouches only for its own platform's
-  /// conversations, so a reader refuses an event naming another's.
-  bool namesOnlyAddressesOn(PlatformName platform) =>
-      addressInExternalSystem.platform == platform &&
-      (containingAddress?.platform ?? platform) == platform &&
-      (postEndpoint?.platform ?? platform) == platform;
+  /// Every actor it names: who it was sent to, who it comes from, who
+  /// joined, and a quoted message's author when the relay knows them.
+  Iterable<ActorId> get actors => [
+    ?addressedTo,
+    ?from,
+    ...switch (this) {
+      ActorsJoinedAddress(:final joiners) => joiners,
+      MessageSaid(
+        node: UserSaid(quotes: Quote(author: KnownAuthor(:final actor))),
+      ) =>
+        [actor],
+      MessageSaid() ||
+      MessageChanged() ||
+      ShownMessageJudged() ||
+      PersonChoseCallSettings() ||
+      PersonAskedToCloseTrajectory() => const <ActorId>[],
+    },
+  ];
+
+  /// Whether every address and actor it names is [platform]'s: its address,
+  /// the address containing it, its post endpoint and its [actors]. A relay
+  /// vouches only for its own platform, so a reader refuses an event naming
+  /// another's.
+  bool namesOnly(PlatformName platform) {
+    final actorSource = ActorIdSource.parse(platform.value);
+    return addressInExternalSystem.platform == platform &&
+        (containingAddress?.platform ?? platform) == platform &&
+        (postEndpoint?.platform ?? platform) == platform &&
+        actors.every((actor) => actor.source == actorSource);
+  }
 
   /// What "not decided twice" compares, within [addressInExternalSystem]: the
   /// same for two events that record one thing, as a redelivery does, and

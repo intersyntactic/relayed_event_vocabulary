@@ -26,7 +26,8 @@ enum RelayedDeliveryPart implements RefusablePart {
   ),
   translationPlatform(
     'translations',
-    "translated events naming only addresses on the delivery's own platform",
+    "translated events naming only addresses and actors on the delivery's "
+        'own platform',
   );
 
   const RelayedDeliveryPart(this.field, this.wanted);
