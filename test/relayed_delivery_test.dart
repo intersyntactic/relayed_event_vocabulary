@@ -7,7 +7,16 @@ import 'dart:typed_data';
 
 import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
-    show AddressInExternalSystem, PinName, PlatformName, PostEndpoint;
+    show
+        AddressInExternalSystem,
+        KnownAuthor,
+        PinName,
+        PlatformName,
+        PostEndpoint,
+        Quote,
+        SourceMessageId,
+        UserSaid;
+import 'package:is_node_vocabulary/is_node_vocabulary.dart' show ActorId;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
@@ -59,13 +68,24 @@ MessageSaid _saidAt({
   AddressInExternalSystem? address,
   AddressInExternalSystem? containing,
   PostEndpoint? endpoint,
+  ActorId? author,
+  ActorId? addressedTo,
+  ActorId? quoted,
 }) => MessageSaid(
   addressInExternalSystem: address ?? said.addressInExternalSystem,
   containingAddress: containing ?? said.containingAddress,
-  addressedTo: said.addressedTo,
+  addressedTo: addressedTo ?? said.addressedTo,
   postEndpoint: endpoint ?? said.postEndpoint,
   key: said.key,
-  node: said.node,
+  node: UserSaid(
+    author: author ?? said.node.author,
+    source: said.node.source,
+    text: said.node.text,
+    quotes: Quote(
+      source: SourceMessageId.parse('earlier|1')!,
+      author: KnownAuthor(quoted ?? said.node.author),
+    ),
+  ),
   conversationKind: said.conversationKind,
   forTheAgent: said.forTheAgent,
   byAPerson: said.byAPerson,
@@ -73,6 +93,8 @@ MessageSaid _saidAt({
 
 final _slackAddress = AddressInExternalSystem.parse('slack:C1/1.2')!;
 final _slackChannel = AddressInExternalSystem.parse('slack:C1')!;
+final _slackPerson = ActorId.parse('slack:T1/U1')!;
+final _slackBot = ActorId.parse('slack:T1/B1')!;
 final _slackEndpoint = PostEndpoint.of(PlatformName.parse('slack')!, {
   PinName.parse('channel')!: 'C1',
 })!;
@@ -252,11 +274,24 @@ void main() {
   });
 
   group('a relay vouches only for its own platform', () {
-    test('a translation naming another platform anywhere is refused', () {
+    test('a translation naming another platform\'s address or actor '
+        'anywhere is refused', () {
       for (final event in [
         _saidAt(address: _slackAddress),
         _saidAt(containing: _slackChannel),
         _saidAt(endpoint: _slackEndpoint),
+        _saidAt(author: _slackPerson),
+        _saidAt(addressedTo: _slackBot),
+        _saidAt(quoted: _slackPerson),
+        ActorsJoinedAddress.of(
+          addressInExternalSystem: joined.addressInExternalSystem,
+          containingAddress: null,
+          addressedTo: null,
+          postEndpoint: null,
+          from: joined.from,
+          key: joined.key,
+          joiners: [...joined.joiners, _slackPerson],
+        )!,
       ]) {
         final (kind, body) = _written(
           Translations.of([Translated(said), Translated(event)])!,
@@ -279,6 +314,9 @@ void main() {
               address: _slackAddress,
               containing: _slackChannel,
               endpoint: _slackEndpoint,
+              author: _slackPerson,
+              addressedTo: _slackBot,
+              quoted: _slackPerson,
             ),
           ),
         ),
