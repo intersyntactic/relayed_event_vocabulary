@@ -9,6 +9,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show TrajectoryId;
 import 'package:test/test.dart';
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart';
 
 import 'translated_events.dart';
 
@@ -26,14 +27,14 @@ void _refusedWhenMissingOr(String field, List<Object?> wrong) {
   test('a missing `$field` is refused', () {
     expect(
       () => decodeTranslatedEvent(good.without({field})),
-      throwsA(isA<RefusalHoldingNoSentText>()),
+      throwsA(isA<Refusal>()),
     );
   });
   test('a `$field` it does not know is refused, not read as not known', () {
     for (final value in wrong) {
       expect(
         () => decodeTranslatedEvent(good.withFields({field: value})),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$value',
       );
     }
@@ -186,7 +187,7 @@ void main() {
     ]) {
       expect(
         () => decodeTranslatedEvent(JsonObject.of(bad)),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$bad',
       );
     }
@@ -207,7 +208,7 @@ void main() {
         () => decodeTranslatedEvent(
           encodeTranslatedEvent(said).withFields({'postEndpoint': endpoint}),
         ),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$endpoint',
       );
     }
@@ -276,11 +277,7 @@ void main() {
       expect(
         () => decodeTranslatedEvent(JsonObject.of(json)),
         throwsA(
-          isA<RefusalHoldingNoSentText>().having(
-            (r) => r.message,
-            'message',
-            contains(why),
-          ),
+          isA<Refusal>().having((r) => r.message, 'message', contains(why)),
         ),
         reason: '$json',
       );

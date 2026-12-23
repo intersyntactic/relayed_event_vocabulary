@@ -20,6 +20,8 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         encodePostEndpoint;
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
     show ActorId, TrajectoryId;
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart'
+    show Refusal, parsedOrRefused, replacingForeignRefusal;
 
 import 'call_settings.dart'
     show HowCallSettingsWereChosen, decodeCallSettings, encodeCallSettings;
@@ -229,10 +231,10 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
                 () => json.strings('joiners'),
               ))
                 ActorId.parse(joiner) ??
-                    (throw refused(TranslatedEventPart.joiners)),
+                    (throw Refusal.of(TranslatedEventPart.joiners)),
             ],
           ) ??
-          (throw refused(TranslatedEventPart.joinersNonEmpty)),
+          (throw Refusal.of(TranslatedEventPart.joinersNonEmpty)),
       const {'from', 'joiners'},
     ),
     TranslatedEventCase.shownMessageJudged => (
@@ -309,7 +311,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
       'key',
       ...fields,
     }.contains(field)) {
-      throw refused(TranslatedEventPart.translatedEventFields);
+      throw Refusal.of(TranslatedEventPart.translatedEventFields);
     }
   }
   return event;

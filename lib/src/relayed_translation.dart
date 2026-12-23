@@ -9,9 +9,9 @@ import 'dart:typed_data' show Uint8List;
 import 'package:checked_json/checked_json.dart' show JsonObject, wholeNumber;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart' show Refusal;
 
 import 'delivery_lines.dart';
-import 'refusal.dart';
 import 'relayed_event.dart' show RelayedEventSource;
 import 'translated_event.dart';
 import 'translated_event_wire.dart';
@@ -73,7 +73,7 @@ final class EntryRead<T> extends ReadOfRelayedEntry<T> {
 final class EntryRefused<T> extends ReadOfRelayedEntry<T> {
   const EntryRefused(this.refusal);
 
-  final RefusalHoldingNoSentText refusal;
+  final Refusal refusal;
 }
 
 /// The entry's head is in [format], newer than any this package reads. It
@@ -134,7 +134,7 @@ final class RelayedTranslation {
       final json = jsonObjectLine(head, RelayedDeliveryPart.head);
       final number =
           wholeNumber(json.raw(_headFormatField)) ??
-          (throw refused(RelayedDeliveryPart.headFormat));
+          (throw Refusal.of(RelayedDeliveryPart.headFormat));
       if (number > DeliveryHeadFormat.values.last.number) {
         return EntryHeadNewerThanThisReads(number);
       }
@@ -142,13 +142,13 @@ final class RelayedTranslation {
         number,
       )) {
         DeliveryHeadFormat.fourth => _decodeFourthFormat(json),
-        null => throw refused(RelayedDeliveryPart.headFormat),
+        null => throw Refusal.of(RelayedDeliveryPart.headFormat),
       };
       if (!translations.items.every(
         (t) =>
             t is! Translated || t.event.namesOnlyAddressesOn(source.platform),
       )) {
-        throw refused(RelayedDeliveryPart.translationPlatform);
+        throw Refusal.of(RelayedDeliveryPart.translationPlatform);
       }
       return EntryRead(
         RelayedTranslation._(
@@ -158,7 +158,7 @@ final class RelayedTranslation {
           translations: translations,
         ),
       );
-    } on RefusalHoldingNoSentText catch (refusal) {
+    } on Refusal catch (refusal) {
       return EntryRefused(refusal);
     }
   }
@@ -193,18 +193,18 @@ JsonObject encodeDeliveryHead(DateTime receivedAt, Translations translations) =>
     });
 
 /// [head], in [DeliveryHeadFormat.fourth], read back; a
-/// [RefusalHoldingNoSentText] for anything that format doesn't hold.
+/// [Refusal] for anything that format doesn't hold.
 (DateTime, Translations) _decodeFourthFormat(JsonObject head) {
   const fields = {_headFormatField, _receivedAtField, _translationsField};
   if (head.keys.length != fields.length || !fields.every(head.has)) {
-    throw refused(RelayedDeliveryPart.headFields);
+    throw Refusal.of(RelayedDeliveryPart.headFields);
   }
   final receivedAt = switch (head.raw(_receivedAtField)) {
     final String text => DateTime.tryParse(text),
     _ => null,
   };
   if (receivedAt == null || !receivedAt.isUtc) {
-    throw refused(RelayedDeliveryPart.receivedAt);
+    throw Refusal.of(RelayedDeliveryPart.receivedAt);
   }
   final translations = switch (head.raw(_translationsField)) {
     final List<Object?> items => Translations.of([
@@ -214,7 +214,7 @@ JsonObject encodeDeliveryHead(DateTime receivedAt, Translations translations) =>
   };
   return (
     receivedAt,
-    translations ?? (throw refused(RelayedDeliveryPart.translations)),
+    translations ?? (throw Refusal.of(RelayedDeliveryPart.translations)),
   );
 }
 
@@ -223,6 +223,6 @@ Translation _decodeTranslation(Object? raw) {
   if (raw == _unreadable) return const Unreadable();
   return switch (JsonObject.parse(raw)) {
     final event? => Translated(decodeTranslatedEvent(event)),
-    null => throw refused(RelayedDeliveryPart.translation),
+    null => throw Refusal.of(RelayedDeliveryPart.translation),
   };
 }

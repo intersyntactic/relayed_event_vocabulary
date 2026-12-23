@@ -22,6 +22,15 @@ is published from.
   now parsed as a platform name: words of lowercase letters and digits
   joined by single hyphens, at most 32 characters, so `teams-` and
   `teams--x` are no longer sources.
+- Refusals come from is_refusal_vocabulary ^0.1.0: every decoder here
+  throws its `Refusal`, made by `Refusal.of` from this package's
+  `TranslatedEventPart` or `RelayedDeliveryPart`, and `RefusablePart`,
+  `replacingForeignRefusal` and `parsedOrRefused` are its. This package's
+  `RefusalHoldingNoSentText`, `refused` and own copies of those are gone,
+  and nothing re-exports them: import is_refusal_vocabulary. The message is
+  unchanged (`` `field` is not wanted ``); `toString` now starts
+  `Refusal:`, and `parsedOrRefused` also replaces a foreign
+  `FormatException` thrown by its parse.
 - is_web_address_vocabulary is no longer a dev dependency.
 
 ## 0.12.0

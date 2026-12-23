@@ -7,6 +7,8 @@ import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
     show Effort, ModelAndAccount;
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart'
+    show Refusal, replacingForeignRefusal;
 
 import 'refusal.dart';
 
@@ -37,10 +39,10 @@ sealed class HowCallSettingsWereChosen {
         final String hex? when ObjectId.parse(hex) != null => AcceptedProposal(
           ObjectId.parse(hex)!,
         ),
-        _ => throw refused(TranslatedEventPart.howAccepted),
+        _ => throw Refusal.of(TranslatedEventPart.howAccepted),
       };
     }
-    throw refused(TranslatedEventPart.how);
+    throw Refusal.of(TranslatedEventPart.how);
   }
 }
 
@@ -94,11 +96,11 @@ Map<String, Object?> encodeCallSettings(
 (ModelAndAccount, Effort) decodeCallSettings(Object? raw) {
   final object = JsonObject.parse(raw);
   if (object == null) {
-    throw refused(TranslatedEventPart.settings);
+    throw Refusal.of(TranslatedEventPart.settings);
   }
   final effort = Effort.parse(object.raw('effort'));
   if (effort == null) {
-    throw refused(TranslatedEventPart.settingsEffort);
+    throw Refusal.of(TranslatedEventPart.settingsEffort);
   }
   return (
     replacingForeignRefusal(

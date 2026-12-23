@@ -10,9 +10,9 @@
 /// A translated event is an [AddressedEvent], written by
 /// [encodeTranslatedEvent] and read by [decodeTranslatedEvent].
 ///
-/// A decoder here that refuses by throwing throws a
-/// [RefusalHoldingNoSentText], whose message names the [RefusablePart] and
-/// never repeats what the sender wrote.
+/// A decoder here that refuses by throwing throws is_refusal_vocabulary's
+/// `Refusal`, naming a [TranslatedEventPart] or [RelayedDeliveryPart], whose
+/// message never repeats what the sender wrote.
 library;
 
 export 'src/call_settings.dart';
