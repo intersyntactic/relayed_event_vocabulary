@@ -153,7 +153,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
       : null;
   final postEndpoint = json.has('postEndpoint')
       ? replacingForeignRefusal(
-          TranslatedEventPart.postEndpoint,
+          Refusal.of(TranslatedEventPart.postEndpoint),
           () => decodePostEndpoint(json.value('postEndpoint')),
         )
       : null;
@@ -176,7 +176,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
         postEndpoint: postEndpoint,
         key: key,
         node: replacingForeignRefusal(
-          TranslatedEventPart.node,
+          Refusal.of(TranslatedEventPart.node),
           () => UserSaid.fromJson(json.object('node')),
         ),
         conversationKind: parsedOrRefused(
@@ -211,7 +211,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
           SourceMessageId.parse,
         ),
         change: replacingForeignRefusal(
-          TranslatedEventPart.change,
+          Refusal.of(TranslatedEventPart.change),
           () => WhatChanged.fromJson(json.object('change')),
         ),
       ),
@@ -227,7 +227,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
             key: key,
             joiners: [
               for (final joiner in replacingForeignRefusal(
-                TranslatedEventPart.joiners,
+                Refusal.of(TranslatedEventPart.joiners),
                 () => json.strings('joiners'),
               ))
                 ActorId.parse(joiner) ??
@@ -251,7 +251,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
           SourceMessageId.parse,
         ),
         verdict: replacingForeignRefusal(
-          TranslatedEventPart.verdict,
+          Refusal.of(TranslatedEventPart.verdict),
           () => VerdictOnShownMessage.fromJson(json.object('verdict')),
         ),
       ),

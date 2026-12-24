@@ -13,7 +13,7 @@ environment:
 dependencies:
   checked_json: ^0.7.6
   # The one refusal every decoder throws, holding no sent text.
-  is_refusal_vocabulary: ^0.1.0
+  is_refusal_vocabulary: ^0.2.0
   # An entry's hash and kind, from the leaf type packages the logbook names
   # them in.
   is_content_id: ^0.2.1

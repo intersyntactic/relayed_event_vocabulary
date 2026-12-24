@@ -104,7 +104,7 @@ Map<String, Object?> encodeCallSettings(
   }
   return (
     replacingForeignRefusal(
-      TranslatedEventPart.settingsModel,
+      Refusal.of(TranslatedEventPart.settingsModel),
       () => ModelAndAccount.fromJson(object.without(const {'effort'})),
     ),
     effort,
