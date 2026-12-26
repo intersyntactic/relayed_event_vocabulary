@@ -3,7 +3,7 @@ is published from.
 
 ## 0.13.0
 
-- Requires is_conversation_vocabulary ^0.16.0. A translated event's
+- Requires is_conversation_vocabulary ^0.17.0 and checked_json ^0.7.7. A translated event's
   `postEndpoint` is that package's one `PostEndpoint`: the conversation's
   platform, an open `PlatformName`, and its pinned values, written
   `{"platform": <source>, "pinned": {<name>: <value>, ...}}`. It names no
