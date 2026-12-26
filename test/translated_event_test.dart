@@ -9,6 +9,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show TrajectoryId;
 import 'package:test/test.dart';
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart';
 
 import 'translated_events.dart';
 
@@ -26,14 +27,14 @@ void _refusedWhenMissingOr(String field, List<Object?> wrong) {
   test('a missing `$field` is refused', () {
     expect(
       () => decodeTranslatedEvent(good.without({field})),
-      throwsA(isA<RefusalHoldingNoSentText>()),
+      throwsA(isA<Refusal>()),
     );
   });
   test('a `$field` it does not know is refused, not read as not known', () {
     for (final value in wrong) {
       expect(
         () => decodeTranslatedEvent(good.withFields({field: value})),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$value',
       );
     }
@@ -41,10 +42,9 @@ void _refusedWhenMissingOr(String field, List<Object?> wrong) {
 }
 
 const _postEndpointField =
-    '"postEndpoint":{"addressPrefix":'
-    '{"origin":"https://smba.trafficmanager.net",'
-    '"pathPrefix":"/amer/v3/conversations/19:x/activities/"},'
-    '"case":"under-web-address"}';
+    '"postEndpoint":{"pinned":{"conversation":"19:x",'
+    '"serviceUrl":"https://smba.trafficmanager.net/amer/"},'
+    '"platform":"teams"}';
 
 void main() {
   group('the kind of conversation something said was in', () {
@@ -187,27 +187,28 @@ void main() {
     ]) {
       expect(
         () => decodeTranslatedEvent(JsonObject.of(bad)),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$bad',
       );
     }
   });
 
-  test('a post endpoint with an extra field, on it or in its address '
-      'prefix, is refused', () {
+  test('a post endpoint with an extra field, no pins, a pin that is no '
+      'name or a platform that is no name is refused', () {
     final good = encodePostEndpoint(postEndpoint);
-    final prefix = good.object('addressPrefix');
     for (final endpoint in [
       good.withFields({'extra': 1}),
+      good.withFields({'pinned': <String, Object?>{}}),
       good.withFields({
-        'addressPrefix': prefix.withFields({'extra': 1}),
+        'pinned': {'not a name': '19:x'},
       }),
+      good.withFields({'platform': 'My Space'}),
     ]) {
       expect(
         () => decodeTranslatedEvent(
           encodeTranslatedEvent(said).withFields({'postEndpoint': endpoint}),
         ),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$endpoint',
       );
     }
@@ -276,11 +277,7 @@ void main() {
       expect(
         () => decodeTranslatedEvent(JsonObject.of(json)),
         throwsA(
-          isA<RefusalHoldingNoSentText>().having(
-            (r) => r.message,
-            'message',
-            contains(why),
-          ),
+          isA<Refusal>().having((r) => r.message, 'message', contains(why)),
         ),
         reason: '$json',
       );

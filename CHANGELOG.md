@@ -1,6 +1,38 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.13.0
+
+- Requires is_conversation_vocabulary ^0.17.0 and checked_json ^0.7.7. A translated event's
+  `postEndpoint` is that package's one `PostEndpoint`: the conversation's
+  platform, an open `PlatformName`, and its pinned values, written
+  `{"platform": <source>, "pinned": {<name>: <value>, ...}}`. It names no
+  post shape; the address a post may go to is the shape's, checked when a
+  post is granted.
+- The head is format 4, and format 3 is refused, since its post endpoints
+  are web-address cases. A relay writes format 4 from this version.
+- A relay vouches only for its own platform's addresses. `RelayedTranslation.read`
+  (and so `RelayedDelivery.read`) refuses a delivery when any translated
+  event's address, containing address or post endpoint names a platform
+  other than the delivery's source, such as a `teams-event` entry naming a
+  `slack:` address. The refusal is `RelayedDeliveryPart.translationPlatform`.
+  `AddressedEvent.namesOnlyAddressesOn` is the check.
+- `RelayedEventSource` holds the conversation vocabulary's `PlatformName`,
+  as `platform`, and `RelayedEventSource.of` makes one from it. A source is
+  now parsed as a platform name: words of lowercase letters and digits
+  joined by single hyphens, at most 32 characters, so `teams-` and
+  `teams--x` are no longer sources.
+- Refusals come from is_refusal_vocabulary ^0.2.0: every decoder here
+  throws its sealed `Refusal`, made by `Refusal.of` from this package's
+  `TranslatedEventPart` or `RelayedDeliveryPart`, and `RefusablePart`,
+  `replacingForeignRefusal` and `parsedOrRefused` are its. This package's
+  `RefusalHoldingNoSentText`, `refused` and own copies of those are gone,
+  and nothing re-exports them: import is_refusal_vocabulary. The message is
+  unchanged (`` `field` is not wanted ``); `toString` now starts
+  `Refusal:`, and `parsedOrRefused` also replaces a foreign
+  `FormatException` thrown by its parse.
+- is_web_address_vocabulary is no longer a dev dependency.
+
 ## 0.12.0
 
 - Requires is_conversation_vocabulary ^0.14.0, is_model_vocabulary ^0.10.0

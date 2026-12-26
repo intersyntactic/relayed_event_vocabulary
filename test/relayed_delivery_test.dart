@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:checked_json/checked_json.dart' show JsonObject;
+import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
+    show AddressInExternalSystem, PinName, PlatformName, PostEndpoint;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
@@ -52,6 +54,29 @@ T _read<T>(ReadOfRelayedEntry<T>? read) => switch (read) {
   _ => fail('expected the entry read, got $read'),
 };
 
+/// [said] with each address given, and the rest as [said] has them.
+MessageSaid _saidAt({
+  AddressInExternalSystem? address,
+  AddressInExternalSystem? containing,
+  PostEndpoint? endpoint,
+}) => MessageSaid(
+  addressInExternalSystem: address ?? said.addressInExternalSystem,
+  containingAddress: containing ?? said.containingAddress,
+  addressedTo: said.addressedTo,
+  postEndpoint: endpoint ?? said.postEndpoint,
+  key: said.key,
+  node: said.node,
+  conversationKind: said.conversationKind,
+  forTheAgent: said.forTheAgent,
+  byAPerson: said.byAPerson,
+);
+
+final _slackAddress = AddressInExternalSystem.parse('slack:C1/1.2')!;
+final _slackChannel = AddressInExternalSystem.parse('slack:C1')!;
+final _slackEndpoint = PostEndpoint.of(PlatformName.parse('slack')!, {
+  PinName.parse('channel')!: 'C1',
+})!;
+
 /// Matches an [EntryRefused] whose refusal's message contains [why].
 Matcher _refusedWith(String why) => isA<EntryRefused<Object?>>().having(
   (r) => r.refusal.message,
@@ -67,7 +92,7 @@ void main() {
     expect(
       body,
       _bytes(
-        '{"headFormat":3,"receivedAt":"2026-12-14T12:34:56.000Z",'
+        '{"headFormat":4,"receivedAt":"2026-12-14T12:34:56.000Z",'
         '"translations":["nothing-to-admit"]}\n'
         '{"type":"message"}',
       ),
@@ -224,5 +249,43 @@ void main() {
               .add(const NothingToAdmit()),
       throwsUnsupportedError,
     );
+  });
+
+  group('a relay vouches only for its own platform', () {
+    test('a translation naming another platform anywhere is refused', () {
+      for (final event in [
+        _saidAt(address: _slackAddress),
+        _saidAt(containing: _slackChannel),
+        _saidAt(endpoint: _slackEndpoint),
+      ]) {
+        final (kind, body) = _written(
+          Translations.of([Translated(said), Translated(event)])!,
+        );
+        expect(
+          RelayedTranslation.read(_entry, kind, body),
+          _refusedWith("the delivery's own platform"),
+          reason: '$event',
+        );
+      }
+    });
+
+    test('the same translation from that platform\'s relay reads', () {
+      final slack = RelayedEventSource.parse('slack')!;
+      final (kind, body) = encodeRelayedDelivery(
+        RelayedEvent(source: slack, receivedAt: _receivedAt, bytes: _evidence),
+        translations: Translations.one(
+          Translated(
+            _saidAt(
+              address: _slackAddress,
+              containing: _slackChannel,
+              endpoint: _slackEndpoint,
+            ),
+          ),
+        ),
+      );
+      final read = _read(RelayedTranslation.read(_entry, kind, body));
+      expect(read.source, slack);
+      expect(read.source.platform, PlatformName.parse('slack'));
+    });
   });
 }

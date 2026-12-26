@@ -7,8 +7,8 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:checked_json/checked_json.dart'
     show JsonObject, decodeJsonRefusingDuplicateKeysAndUnsafeIntegers;
-
-import 'refusal.dart';
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart'
+    show RefusablePart, Refusal;
 
 /// The parts of a relayed delivery's entry its readers can refuse.
 enum RelayedDeliveryPart implements RefusablePart {
@@ -23,6 +23,10 @@ enum RelayedDeliveryPart implements RefusablePart {
   translation(
     'translations',
     'translated events, "nothing-to-admit" or "unreadable"',
+  ),
+  translationPlatform(
+    'translations',
+    "translated events naming only addresses on the delivery's own platform",
   );
 
   const RelayedDeliveryPart(this.field, this.wanted);
@@ -43,7 +47,7 @@ const _lineEnd = 0x0a;
 /// [part] when it has none.
 (Uint8List, Uint8List) splitLine(Uint8List bytes, RefusablePart part) {
   final end = bytes.indexOf(_lineEnd);
-  if (end < 0) throw refused(part);
+  if (end < 0) throw Refusal.of(part);
   return (
     Uint8List.sublistView(bytes, 0, end),
     Uint8List.sublistView(bytes, end + 1),
@@ -56,7 +60,7 @@ JsonObject jsonObjectLine(Uint8List line, RefusablePart part) {
   try {
     json = decodeJsonRefusingDuplicateKeysAndUnsafeIntegers(utf8.decode(line));
   } on FormatException {
-    throw refused(part);
+    throw Refusal.of(part);
   }
-  return JsonObject.parse(json) ?? (throw refused(part));
+  return JsonObject.parse(json) ?? (throw Refusal.of(part));
 }
