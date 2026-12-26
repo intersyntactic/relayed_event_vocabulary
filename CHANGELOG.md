@@ -11,7 +11,7 @@ is published from.
   post is granted.
 - The head is format 4, and format 3 is refused, since its post endpoints
   are web-address cases. A relay writes format 4 from this version.
-- A relay vouches only for its own platform. `RelayedTranslation.read`
+- A relay vouches only for its own platform's addresses. `RelayedTranslation.read`
   (and so `RelayedDelivery.read`) refuses a delivery when any translated
   event's address, containing address or post endpoint names a platform
   other than the delivery's source, such as a `teams-event` entry naming a
