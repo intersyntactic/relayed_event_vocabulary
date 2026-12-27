@@ -279,17 +279,24 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
 
 final _entry = ObjectId.parse('a' * 64)!;
 final _kind = RelayedEventSource.parse('teams')!.kind;
-final _head = encodeDeliveryHead(
-  DateTime.utc(2026, 12, 14),
-  Translations.one(const NothingToAdmit()),
+final _written = JsonObject.decode(
+  utf8.decode(
+    encodeRelayedTranslations(
+      RelayedEvent(
+        source: RelayedEventSource.parse('teams')!,
+        bytes: Uint8List(0),
+      ),
+      Translations.one(Translated(said)),
+    ).single.$2,
+  ),
 );
 
-/// [head] as a delivery's head line, read as the docking station reads it.
-ReadOfRelayedEntry<RelayedTranslation>? _readHead(JsonObject head) =>
+/// [entry] read as the docking station reads it.
+ReadOfRelayedTranslation? _readEntry(JsonObject entry) =>
     RelayedTranslation.read(
       _entry,
       _kind,
-      Uint8List.fromList(utf8.encode('${jsonEncode(head)}\n{}\n')),
+      Uint8List.fromList(utf8.encode(jsonEncode(entry))),
     );
 
 const _sent = 'SENT-TEXT-7f3a';
@@ -542,33 +549,26 @@ void main() {
           }),
         ),
       ),
-      'delivery head key': _refusal(
-        () => _readHead(_head.withFields({_sent: 1})),
+      'entry key': _refusal(() => _readEntry(_written.withFields({_sent: 1}))),
+      'entry bytes sha256': _refusal(
+        () =>
+            _readEntry(_written.withFields({'relayedEventBytesSha256': _sent})),
       ),
-      'delivery received at': _refusal(
-        () => _readHead(_head.withFields({'receivedAt': _sent})),
+      'entry event word': _refusal(
+        () => _readEntry(_written.withFields({'event': _sent})),
       ),
-      'delivery translation word': _refusal(
-        () => _readHead(
-          _head.withFields({
-            'translations': [_sent],
+      'entry translated event': _refusal(
+        () => _readEntry(
+          _written.withFields({
+            'event': translated.withFields({'case': _sent}),
           }),
         ),
       ),
-      'delivery translated event': _refusal(
-        () => _readHead(
-          _head.withFields({
-            'translations': [
-              translated.withFields({'case': _sent}),
-            ],
-          }),
-        ),
-      ),
-      'delivery head not JSON': _refusal(
+      'entry not JSON': _refusal(
         () => RelayedTranslation.read(
           _entry,
           _kind,
-          Uint8List.fromList(utf8.encode('{"$_sent"\n{}\n')),
+          Uint8List.fromList(utf8.encode('{"$_sent"')),
         ),
       ),
     };

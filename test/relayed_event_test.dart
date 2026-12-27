@@ -3,6 +3,7 @@
 // vouches for where an event came from.
 import 'dart:typed_data';
 
+import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart' show Kind;
 import 'package:test/test.dart';
@@ -48,18 +49,30 @@ void main() {
     }
   });
 
-  test('a delivery as a translator reads it is in UTC and cannot be '
-      'changed through it', () {
+  test('a delivery as a translator reads it cannot be changed through '
+      'it', () {
     final bytes = Uint8List.fromList([1, 2, 3]);
-    final event = RelayedEvent(
-      source: _teams,
-      receivedAt: DateTime.utc(2026, 12, 14).toLocal(),
-      bytes: bytes,
-    );
-    expect(event.receivedAt.isUtc, isTrue);
-    expect(event.receivedAt, DateTime.utc(2026, 12, 14));
+    final event = RelayedEvent(source: _teams, bytes: bytes);
     bytes[0] = 9;
     expect(event.bytes, [1, 2, 3]);
     expect(() => event.bytes[0] = 0, throwsUnsupportedError);
+  });
+
+  test('a delivered bytes sha256 reads back from its hex, and nothing else '
+      'does', () {
+    final hash = RelayedEvent(source: _teams, bytes: Uint8List(0)).bytesSha256;
+    expect(
+      hash.hex,
+      'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    );
+    expect(RelayedEventBytesSha256.parse(hash.hex), hash);
+    for (final s in ['', 'A' * 64, 'a' * 63, 'sha256:${'a' * 64}']) {
+      expect(RelayedEventBytesSha256.parse(s), isNull, reason: s);
+    }
+    expect(
+      RelayedEventBytesSha256.parse(hash.hex),
+      isNot(ObjectId.parse(hash.hex)),
+      reason: 'a delivery\'s hash is no entry\'s id',
+    );
   });
 }

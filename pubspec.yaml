@@ -1,9 +1,9 @@
 name: is_relayed_event_vocabulary
 description: >-
-  A relay's whole entry: where a relayed event came from, what its relay
-  recorded of it, the key it is decided once by, and its translation into
-  the docking station's terms, as every relay writes it and the docking
-  station reads it.
+  A relay's entry for each event it translated: where it came from, the
+  sha256 of the delivery it was made from, the address and key it is
+  decided once by, and the event in the docking station's terms, as every
+  relay writes it and the docking station reads it.
 version: 0.13.0
 repository: https://github.com/intersyntactic/relayed_event_vocabulary
 

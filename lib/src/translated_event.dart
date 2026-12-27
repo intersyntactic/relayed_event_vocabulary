@@ -2,9 +2,8 @@
 /// delivery, and all it makes.
 ///
 /// A relay runs its source's [TranslatesRelayedEvents] on each delivery it
-/// takes in and records the delivery and its [Translations] as one entry.
-/// The docking station reads only the translations, and never the bytes a
-/// stranger sent.
+/// takes in and records an entry for each event it [Translated]. The
+/// docking station reads only those, and never the bytes a stranger sent.
 library;
 
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
@@ -32,19 +31,22 @@ import 'whether_said_by_a_person.dart';
 /// A source's translator of its relay's deliveries into the docking
 /// station's terms.
 ///
-/// [translate] runs once, when the relay takes a delivery in, and reads
-/// that delivery alone: the bytes a stranger sent are parsed once, at
-/// receipt, and never replayed.
+/// [translate] reads one delivery alone. A relay runs it when it takes the
+/// delivery in, and may run it again on the same bytes, from its store of
+/// what it received, to check what it recorded.
 abstract interface class TranslatesRelayedEvents {
   /// The source whose deliveries this translates.
   RelayedEventSource get source;
 
-  /// [event] translated. A pure function of [event].
+  /// [event] translated. A pure function of [event]'s bytes: given the
+  /// same bytes, it gives the same translations, so a source's retry writes
+  /// the same entries again and the logbook holds them once. In particular
+  /// each event's address and key come from those bytes alone, never from
+  /// earlier deliveries or a lookup (see [EventKey]).
   ///
   /// [Unreadable] is how it says it can't read [event]. A throw is a bug in
-  /// the translator, which the relay records as [Unreadable] too, so the
-  /// source's retry of the same bytes is decided once rather than refused
-  /// again.
+  /// the translator, which the relay treats as [Unreadable] too. Neither is
+  /// recorded.
   Translations translate(RelayedEvent event);
 }
 
