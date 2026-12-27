@@ -53,6 +53,8 @@ is published from.
   `RelayedTranslationPart.platform`; `AddressedEvent.namesOnly` is the
   check.
 - Requires is_node_vocabulary ^0.1.1, for `ActorId.source`.
+- Requires is_logbook_vocabulary ^0.12.0 and is_model_vocabulary ^0.11.1.
+  Nothing this package takes from either has changed.
 - `ShownMessageJudged.to` is a `ServerAssignedMessageId`: the id the
   platform's server gave the agent's post, exactly as its posting side
   records it. A reader matches it within the trajectory the verdict was
