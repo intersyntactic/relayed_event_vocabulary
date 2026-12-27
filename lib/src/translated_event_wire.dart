@@ -11,6 +11,7 @@ import 'package:checked_json/checked_json.dart';
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
+        ApprovalCardSecretSha256,
         ConversationKind,
         ServerAssignedMessageId,
         SourceMessageId,
@@ -92,11 +93,18 @@ JsonObject encodeTranslatedEvent(AddressedEvent event) => JsonObject.of({
       'from': ?from?.value,
       'joiners': [for (final joiner in joiners) joiner.value],
     },
-    ShownMessageJudged(:final from, :final to, :final verdict) => {
-      'from': from.value,
-      'to': to.value,
-      'verdict': verdict.toJson(),
-    },
+    ShownMessageJudged(
+      :final from,
+      :final to,
+      :final approvalCardSecretSha256,
+      :final verdict,
+    ) =>
+      {
+        'from': from.value,
+        'to': to.value,
+        'approvalCardSecretSha256': approvalCardSecretSha256.hex,
+        'verdict': verdict.toJson(),
+      },
     PersonChoseCallSettings(
       :final from,
       :final on,
@@ -251,12 +259,17 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
           TranslatedEventPart.to,
           ServerAssignedMessageId.parse,
         ),
+        approvalCardSecretSha256: parsedOrRefused(
+          json,
+          TranslatedEventPart.approvalCardSecretSha256,
+          ApprovalCardSecretSha256.parse,
+        ),
         verdict: replacingForeignRefusal(
           Refusal.of(TranslatedEventPart.verdict),
           () => VerdictOnShownMessage.fromJson(json.object('verdict')),
         ),
       ),
-      const {'from', 'to', 'verdict'},
+      const {'from', 'to', 'approvalCardSecretSha256', 'verdict'},
     ),
     TranslatedEventCase.personChoseCallSettings => () {
       final (settings, effort) = decodeCallSettings(json.raw('settings'));

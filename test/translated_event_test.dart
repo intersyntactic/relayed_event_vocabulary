@@ -266,6 +266,12 @@ void main() {
       for (final to in <Object?>['', 'has space', 'a' * 257, 1, null])
         judged.withFields({'to': to}).asUncheckedMap():
             '`to` is not a message id its server assigned',
+      // A verdict always holds its button's secret, as a sha256.
+      judged.without({'approvalCardSecretSha256'}).asUncheckedMap():
+          '`approvalCardSecretSha256` is not a sha256 in lower-case hex',
+      for (final hash in <Object?>['', 'A' * 64, 'a' * 63, 'g' * 64, 1, null])
+        judged.withFields({'approvalCardSecretSha256': hash}).asUncheckedMap():
+            '`approvalCardSecretSha256` is not a sha256 in lower-case hex',
       settings.withFields({'how': 'chosen'}).asUncheckedMap():
           '`how` is not "chosenInDialog"',
       settings.withFields({
@@ -308,5 +314,24 @@ void main() {
         isA<ShownMessageJudged>().having((j) => j.to.value, 'to', id),
       );
     }
+  });
+
+  test('a verdict writes the sha256 of its button\'s secret, never the '
+      'secret, and reads it back', () {
+    // 32 bytes of 0xee, as `printf` and `shasum -a 256` hash them.
+    const sha256OfSecret =
+        '4d12332c7f14cdaafa2b617b50feec749250000a8d75662c72c8931374176fca';
+    final judged = everyAddressedEvent.whereType<ShownMessageJudged>().single;
+    final json = encodeTranslatedEvent(judged);
+    expect(json.raw('approvalCardSecretSha256'), sha256OfSecret);
+    expect(jsonEncode(json), isNot(contains('e' * 64)));
+    expect(
+      decodeTranslatedEvent(json),
+      isA<ShownMessageJudged>().having(
+        (j) => j.approvalCardSecretSha256,
+        'approvalCardSecretSha256',
+        judged.approvalCardSecretSha256,
+      ),
+    );
   });
 }

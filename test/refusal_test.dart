@@ -551,6 +551,13 @@ void main() {
           }),
         ),
       ),
+      'verdict card secret': _refusal(
+        () => decodeTranslatedEvent(
+          about<ShownMessageJudged>().withFields({
+            'approvalCardSecretSha256': _sent,
+          }),
+        ),
+      ),
       'entry key': _refusal(() => _readEntry(_written.withFields({_sent: 1}))),
       'entry bytes sha256': _refusal(
         () =>

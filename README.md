@@ -17,6 +17,10 @@ tests run.
 - Take the logbook's refusal of a duplicate (`AlreadyRecorded` from the
   client) as success, with that entry's id. That is how a retry is held
   once: the logbook refuses the second, it never stores it.
+- Hash the secret an approval card's button brings back before keeping
+  anything of the press, so neither its store nor its entry holds the
+  secret. A press with no well-formed secret is no verdict: log it, without
+  the value, and give `NothingToAdmit`.
 - Name each event's address and key from the delivered bytes alone, and
   run `compareEventIdentities` in its tests over every path a delivery can
   take in.

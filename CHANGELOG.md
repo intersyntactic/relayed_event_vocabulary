@@ -65,6 +65,13 @@ is published from.
   now parsed as a platform name: words of lowercase letters and digits
   joined by single hyphens, at most 32 characters, so `teams-` and
   `teams--x` are no longer sources.
+- `ShownMessageJudged.approvalCardSecretSha256` is required: the sha256 of
+  the secret the pressed button brought back, conversation's
+  `ApprovalCardSecretSha256`. The flight director makes a secret for each
+  button of an approval card and accepts only a press whose hash matches.
+  A relay makes it with `ApprovalCardSecret.parse(text)?.sha256`; when that
+  is null the press is no verdict, and the relay logs it, without the
+  value, and records nothing. The secret itself is never in an entry.
 - Refusals come from is_refusal_vocabulary ^0.2.0: every decoder here
   throws its sealed `Refusal`, made by `Refusal.of` from this package's
   `TranslatedEventPart` or `RelayedTranslationPart`, and `RefusablePart`,

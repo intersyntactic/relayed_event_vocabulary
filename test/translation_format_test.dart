@@ -183,6 +183,7 @@ const _fifthFormat = <String, Object?>{
     "shown-message-judged": [
       "addressInExternalSystem",
       "addressedTo",
+      "approvalCardSecretSha256",
       "case",
       "containingAddress",
       "from",

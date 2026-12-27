@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
+        ApprovalCardSecret,
         PlatformName,
         ConversationKind,
         Deleted,
@@ -131,6 +132,7 @@ final translatedEvents = <AdmissibleEvent>[
     from: from,
     key: key,
     to: ServerAssignedMessageId.parse('1700000000000')!,
+    approvalCardSecretSha256: ApprovalCardSecret.parse('e' * 64)!.sha256,
     verdict: ProposedCorrectionVerdict({
       InputFieldId.parse('note')!: ReceivedText.withBadCharactersReplaced(
         'not yet',

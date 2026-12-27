@@ -9,6 +9,7 @@ library;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
+        ApprovalCardSecretSha256,
         ConversationKind,
         Edited,
         PlatformName,
@@ -348,6 +349,7 @@ final class ShownMessageJudged extends AdmissibleEvent {
     required this.from,
     required super.key,
     required this.to,
+    required this.approvalCardSecretSha256,
     required this.verdict,
   });
 
@@ -358,6 +360,13 @@ final class ShownMessageJudged extends AdmissibleEvent {
   /// gave it when the agent posted it: the id the posting side records, so
   /// a reader matches a verdict to the post it made by equality alone.
   final ServerAssignedMessageId to;
+
+  /// The sha256 of the secret the pressed button brought back. The flight
+  /// director puts a secret in each button of an approval card and accepts a
+  /// press only when this matches the one it made, so a press can't be made
+  /// up by someone who never saw the card. A press that brings back no
+  /// well-formed secret is no verdict: its relay logs it and records nothing.
+  final ApprovalCardSecretSha256 approvalCardSecretSha256;
 
   final VerdictOnShownMessage verdict;
 }

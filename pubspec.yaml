@@ -32,13 +32,13 @@ dev_dependencies:
   test: ^1.34.0
 
 # Until is_conversation_vocabulary 0.17.0 and is_node_vocabulary 0.1.1 are
-# published: https://github.com/intersyntactic/conversation_vocabulary/pull/53
+# published: https://github.com/intersyntactic/conversation_vocabulary/pull/54
 # and https://github.com/intersyntactic/node_vocabulary/pull/38
 dependency_overrides:
   is_conversation_vocabulary:
     git:
       url: https://github.com/intersyntactic/conversation_vocabulary.git
-      ref: f52d26f2e248590ddba6d154a8ba61773c7fe968
+      ref: ad724bc4a4c617b1f1d55938bd1e15ccd7896a32
   is_node_vocabulary:
     git:
       url: https://github.com/intersyntactic/node_vocabulary.git

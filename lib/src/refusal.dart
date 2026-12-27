@@ -16,6 +16,10 @@ enum TranslatedEventPart implements RefusablePart {
   from('from', 'an actor'),
   message('message', 'a source message id'),
   to('to', 'a message id its server assigned'),
+  approvalCardSecretSha256(
+    'approvalCardSecretSha256',
+    'a sha256 in lower-case hex',
+  ),
   on('on', 'a source message id'),
   trajectory('trajectory', 'a trajectory id'),
   node('node', 'something said'),
