@@ -10,6 +10,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
         ConversationKind,
+        Edited,
         PlatformName,
         PostEndpoint,
         SourceMessageId,
@@ -136,7 +137,8 @@ sealed class AddressedEvent {
   ActorId? get from;
 
   /// Every actor it names: who it was sent to, who it comes from, who
-  /// joined, and a quoted message's author when the relay knows them.
+  /// joined, and the author of a message it or its edit quotes, when the
+  /// relay knows them.
   Iterable<ActorId> get actors => [
     ?addressedTo,
     ?from,
@@ -144,6 +146,10 @@ sealed class AddressedEvent {
       ActorsJoinedAddress(:final joiners) => joiners,
       MessageSaid(
         node: UserSaid(quotes: Quote(author: KnownAuthor(:final actor))),
+      ) =>
+        [actor],
+      MessageChanged(
+        change: Edited(quotes: Quote(author: KnownAuthor(:final actor))),
       ) =>
         [actor],
       MessageSaid() ||

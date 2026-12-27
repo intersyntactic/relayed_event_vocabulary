@@ -41,8 +41,9 @@ is published from.
   `RelayedTranslation.read` refuses an entry whose event names an address,
   containing address, post endpoint or actor of a platform other than the
   entry's source, such as a `teams-event` entry naming a `slack:` address
-  or author. The actors are `addressedTo`, `from`, the joiners and a quoted
-  message's known author (`AddressedEvent.actors`). The refusal is
+  or author. The actors are `addressedTo`, `from`, the joiners and the
+  known author of a message quoted, or quoted by an edit
+  (`AddressedEvent.actors`). The refusal is
   `RelayedTranslationPart.platform`; `AddressedEvent.namesOnly` is the
   check.
 - Requires is_node_vocabulary ^0.1.1, for `ActorId.source`.

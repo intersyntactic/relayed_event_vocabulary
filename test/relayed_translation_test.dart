@@ -9,11 +9,13 @@ import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
+        Edited,
         KnownAuthor,
         PinName,
         PlatformName,
         PostEndpoint,
         Quote,
+        ReceivedText,
         SourceMessageId,
         UserSaid;
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show ActorId;
@@ -256,6 +258,22 @@ void main() {
         _saidAt(author: _slackPerson),
         _saidAt(addressedTo: _slackBot),
         _saidAt(quoted: _slackPerson),
+        MessageChanged(
+          addressInExternalSystem: said.addressInExternalSystem,
+          containingAddress: said.containingAddress,
+          addressedTo: said.addressedTo,
+          postEndpoint: said.postEndpoint,
+          from: said.from,
+          key: said.key,
+          message: SourceMessageId.parse('earlier|1')!,
+          change: Edited(
+            text: ReceivedText.withBadCharactersReplaced('hello'),
+            quotes: Quote(
+              source: SourceMessageId.parse('earlier|0')!,
+              author: KnownAuthor(_slackPerson),
+            ),
+          ),
+        ),
         ActorsJoinedAddress.of(
           addressInExternalSystem: joined.addressInExternalSystem,
           containingAddress: null,
