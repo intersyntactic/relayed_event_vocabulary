@@ -231,6 +231,9 @@ void main() {
     };
     expect(decodeTranslatedEvent(JsonObject.of(good)), isA<MessageSaid>());
     final settings = encodeTranslatedEvent(choseSettings);
+    final judged = encodeTranslatedEvent(
+      everyAddressedEvent.whereType<ShownMessageJudged>().single,
+    );
     final settingsField = settings.object('settings');
     final bad = <Map<String, Object?>, String>{
       {...good, 'extra': 1}: '`translatedEvent` is not free of fields',
@@ -259,6 +262,10 @@ void main() {
         'to': 'c|1',
         'verdict': {'shape': 'ApprovedVerdict'},
       }: '`from` is not an actor',
+      // A verdict names the post by the id its server gave it.
+      for (final to in <Object?>['', 'has space', 'a' * 257, 1, null])
+        judged.withFields({'to': to}).asUncheckedMap():
+            '`to` is not a message id its server assigned',
       settings.withFields({'how': 'chosen'}).asUncheckedMap():
           '`how` is not "chosenInDialog"',
       settings.withFields({
@@ -280,6 +287,25 @@ void main() {
           isA<Refusal>().having((r) => r.message, 'message', contains(why)),
         ),
         reason: '$json',
+      );
+    }
+  });
+
+  test('a verdict reads back any id a server gives a post, one character '
+      'to 256', () {
+    final judged = everyAddressedEvent.whereType<ShownMessageJudged>().single;
+    for (final id in [
+      'a',
+      '1700000000.000100',
+      '1:1700000000000',
+      'wamid.HBgLMTU1NTEyMzQ1NjcVAgARGBI5QjQ2RkFDRjM0MzA2QkU3QjYA',
+      '~' * 256,
+    ]) {
+      final json = encodeTranslatedEvent(judged).withFields({'to': id});
+      final read = decodeTranslatedEvent(json);
+      expect(
+        read,
+        isA<ShownMessageJudged>().having((j) => j.to.value, 'to', id),
       );
     }
   });

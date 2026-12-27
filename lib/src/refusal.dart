@@ -15,7 +15,7 @@ enum TranslatedEventPart implements RefusablePart {
   key('key', 'an event key'),
   from('from', 'an actor'),
   message('message', 'a source message id'),
-  to('to', 'a source message id'),
+  to('to', 'a message id its server assigned'),
   on('on', 'a source message id'),
   trajectory('trajectory', 'a trajectory id'),
   node('node', 'something said'),

@@ -12,6 +12,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
         ConversationKind,
+        ServerAssignedMessageId,
         SourceMessageId,
         UserSaid,
         VerdictOnShownMessage,
@@ -248,7 +249,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
         to: parsedOrRefused(
           json,
           TranslatedEventPart.to,
-          SourceMessageId.parse,
+          ServerAssignedMessageId.parse,
         ),
         verdict: replacingForeignRefusal(
           Refusal.of(TranslatedEventPart.verdict),

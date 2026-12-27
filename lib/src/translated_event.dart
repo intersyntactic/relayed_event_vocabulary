@@ -13,6 +13,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         Edited,
         PlatformName,
         PostEndpoint,
+        ServerAssignedMessageId,
         SourceMessageId,
         KnownAuthor,
         Quote,
@@ -238,8 +239,8 @@ final class MessageSaid extends AdmissibleEvent {
 }
 
 /// An event about a message said earlier, [earlierMessage]: a change to it
-/// ([MessageChanged]) or a verdict on it ([ShownMessageJudged]). It goes on
-/// the trajectory that message is on, and never starts one.
+/// ([MessageChanged]) or a settings choice made from it
+/// ([PersonChoseCallSettings]). It never starts a trajectory.
 sealed class EventAboutEarlierMessage extends AdmissibleEvent {
   const EventAboutEarlierMessage({
     required super.addressInExternalSystem,
@@ -328,15 +329,17 @@ final class ActorsJoinedAddress extends AdmissibleEvent {
   }
 }
 
-/// A person's [verdict] on [to], something the agent showed them, such as
-/// Approve, Not yet or a proposed correction on a card. Named for what the
-/// person said, not for the button, so a Slack button reads the same.
+/// A person's [verdict] on [to], something the agent posted and showed them,
+/// such as Approve, Not yet or a proposed correction on a card. Named for
+/// what the person said, not for the button, so a Slack button reads the
+/// same.
 ///
-/// It names the message, never a turn: the trajectory's crux builds the
+/// It names the post, never a turn: the trajectory's crux builds the
 /// annotation, a `NodeApproval`, a `NodeSeenMark` or a `NodeCorrection`,
 /// once it knows which turn [to] showed. A verdict always names who gave
-/// it, since a verdict from no one approves nothing.
-final class ShownMessageJudged extends EventAboutEarlierMessage {
+/// it, since a verdict from no one approves nothing. It goes on the
+/// trajectory open at its address and never starts one.
+final class ShownMessageJudged extends AdmissibleEvent {
   const ShownMessageJudged({
     required super.addressInExternalSystem,
     required super.containingAddress,
@@ -351,13 +354,12 @@ final class ShownMessageJudged extends EventAboutEarlierMessage {
   @override
   final ActorId from;
 
-  /// The message judged, such as the card, as it was sent.
-  final SourceMessageId to;
+  /// The post judged, such as the card, by the id its platform's server
+  /// gave it when the agent posted it: the id the posting side records, so
+  /// a reader matches a verdict to the post it made by equality alone.
+  final ServerAssignedMessageId to;
 
   final VerdictOnShownMessage verdict;
-
-  @override
-  SourceMessageId get earlierMessage => to;
 }
 
 /// [from] chose [settings] at [effort] for the model calls of the

@@ -13,6 +13,7 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         PostEndpoint,
         ProposedCorrectionVerdict,
         ReceivedText,
+        ServerAssignedMessageId,
         SourceMessageId,
         UserSaid;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
@@ -129,7 +130,7 @@ final translatedEvents = <AdmissibleEvent>[
     postEndpoint: postEndpoint,
     from: from,
     key: key,
-    to: message,
+    to: ServerAssignedMessageId.parse('1700000000000')!,
     verdict: ProposedCorrectionVerdict({
       InputFieldId.parse('note')!: ReceivedText.withBadCharactersReplaced(
         'not yet',

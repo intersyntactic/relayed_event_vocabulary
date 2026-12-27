@@ -53,6 +53,13 @@ is published from.
   `RelayedTranslationPart.platform`; `AddressedEvent.namesOnly` is the
   check.
 - Requires is_node_vocabulary ^0.1.1, for `ActorId.source`.
+- `ShownMessageJudged.to` is a `ServerAssignedMessageId`: the id the
+  platform's server gave the agent's post, exactly as its posting side
+  records it, so a reader matches a verdict to its own card by equality.
+  It was a `SourceMessageId`. A verdict is no longer an
+  `EventAboutEarlierMessage`: it names a post, not a message someone said,
+  and goes on the trajectory open at its address. `TranslatedEventPart.to`
+  says "a message id its server assigned".
 - `RelayedEventSource` holds the conversation vocabulary's `PlatformName`,
   as `platform`, and `RelayedEventSource.of` makes one from it. A source is
   now parsed as a platform name: words of lowercase letters and digits
