@@ -61,8 +61,9 @@ const translatedEventNodeShapes = <String, Set<String>>{
 /// [UserSaid], `"conversationKind"`, `"forTheAgent"` and `"byAPerson"`;
 /// `message-changed`, with `"from"?`, `"message"` and
 /// `"change"`, a [WhatChanged]; `actors-joined-address`, with `"from"?` and
-/// `"joiners"`; `shown-message-judged`, with `"from"`, `"to"` and
-/// `"verdict"`, a [VerdictOnShownMessage]; `person-chose-call-settings`,
+/// `"joiners"`; `shown-message-judged`, with `"from"`, `"to"`,
+/// `"approvalCardSecretSha256"`, in hex, and `"verdict"`, an
+/// [ApprovedVerdict] or a [HeldOffVerdict]; `person-chose-call-settings`,
 /// with `"from"`, `"on"`, `"settings"` (the account, model and effort, as a
 /// `call-settings-chosen` entry writes them) and `"how"`;
 /// `person-asked-to-close-trajectory`, with `"from"`, `"message"` and

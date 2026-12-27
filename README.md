@@ -23,9 +23,12 @@ tests run.
   `ApprovalCardSecretSha256.parse`. A hash looks just like a secret, so
   hashing it again fails nowhere, and no press would ever match its card.
   The other way round, `ApprovalCardSecretSha256.parse` on the press itself
-  would record the secret.
+  would record the secret. Always compute the hash from the button's
+  secret, and never keep one the press supplies: hashes are in the logbook,
+  so a press that could bring its own would need no secret.
 - When the press has no well-formed secret, write no entry, and log that
   it had none, without the value it had.
-- Name each event's address and key from the delivered bytes alone, and
+- Name each event's address and key from the bytes the relay keeps, after
+  any secret in them is hashed, and from nothing else, and
   run `compareEventIdentities` in its tests over every path a delivery can
   take in.
