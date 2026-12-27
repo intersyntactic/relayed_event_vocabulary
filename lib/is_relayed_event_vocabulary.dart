@@ -1,24 +1,24 @@
-/// A relay's whole entry for one delivery: the delivery as it was taken
-/// in, and its translation into the docking station's terms.
+/// A relay's entries: each event it translated from a delivery, in the
+/// docking station's terms.
 ///
 /// [TranslatesRelayedEvents] is what a relay runs on each [RelayedEvent]:
-/// it gives [Translations]. [encodeRelayedDelivery] writes the two as one
-/// entry, and two readers read as far into it as each needs:
-/// [RelayedTranslation.read] the head the docking station decides from, and
-/// [RelayedDelivery.read] all of it, evidence included.
+/// it gives [Translations]. [encodeRelayedTranslations] writes one entry
+/// for each translated event, naming the delivery by the sha256 of its
+/// bytes, and [RelayedTranslation.read] reads one back.
+/// [compareEventIdentities] is how a relay's tests check that its
+/// translator names each event from the delivered bytes alone.
 ///
 /// A translated event is an [AddressedEvent], written by
 /// [encodeTranslatedEvent] and read by [decodeTranslatedEvent].
 ///
-/// A decoder here that refuses by throwing throws a
-/// [RefusalHoldingNoSentText], whose message names the [RefusablePart] and
-/// never repeats what the sender wrote.
+/// A decoder here that refuses by throwing throws is_refusal_vocabulary's
+/// `Refusal`, naming a [TranslatedEventPart] or [RelayedTranslationPart], whose
+/// message never repeats what the sender wrote.
 library;
 
 export 'src/call_settings.dart';
-export 'src/delivery_lines.dart' show RelayedDeliveryPart;
+export 'src/event_identity.dart';
 export 'src/refusal.dart';
-export 'src/relayed_delivery.dart';
 export 'src/relayed_event.dart';
 export 'src/relayed_translation.dart';
 export 'src/translated_event.dart';

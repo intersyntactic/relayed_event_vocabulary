@@ -18,15 +18,17 @@ import 'package:test/test.dart';
 import 'translated_events.dart';
 
 /// Where [source] breaks the rules on refusals, one line per break: a
-/// `FormatException` or `JsonFieldException` built anywhere, a
-/// `RefusalHoldingNoSentText` built outside `refused`, an
+/// `FormatException` or `JsonFieldException` built anywhere, an
 /// `UnreadableForTrajectoryFollowers` built outside `unreadable`, any type
-/// declared as one of these other than `RefusalHoldingNoSentText` itself, a
-/// catch that binds an exception of any other type, so could pass its
-/// message on, and an `unreadable` call given anything but literal text.
+/// declared as one of these or as a `Refusal`, a catch that binds an
+/// exception other than a `Refusal`, so could pass its message on, and an
+/// `unreadable` call given anything but literal text.
+///
+/// A `Refusal` may be built anywhere: is_refusal_vocabulary makes one only
+/// from an enum's constant words, so none holds sent text.
 ///
 /// The text given to `unreadable` may interpolate only the `message` of a
-/// caught `RefusalHoldingNoSentText` and the names in [constants]. A call
+/// caught `Refusal` and the names in [constants]. A call
 /// with `// no-sent-text: <why>` on its line or the line above is not
 /// checked.
 List<String> refusalBreaks(String source, {Set<String> constants = const {}}) {
@@ -86,7 +88,7 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
   static const _refusalTypes = {
     'FormatException',
     'JsonFieldException',
-    'RefusalHoldingNoSentText',
+    'Refusal',
     'UnreadableForTrajectoryFollowers',
   };
 
@@ -100,7 +102,7 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
     final builtIn = _within(node);
     final allowed = switch (type) {
       'FormatException' || 'JsonFieldException' => false,
-      'RefusalHoldingNoSentText' => builtIn == 'refused',
+      'Refusal' => true,
       'UnreadableForTrajectoryFollowers' => builtIn == 'unreadable',
       _ => true,
     };
@@ -135,8 +137,7 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
   @override
   void visitCatchClause(CatchClause node) {
     final caught = node.exceptionType?.toSource();
-    if (node.exceptionParameter != null &&
-        caught != 'RefusalHoldingNoSentText') {
+    if (node.exceptionParameter != null && caught != 'Refusal') {
       found.add('catch binds a ${caught ?? 'anything'} in ${_within(node)}');
     }
     super.visitCatchClause(node);
@@ -147,11 +148,6 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
     for (final (clause, type) in supertypes) {
       final supertype = type?.name.lexeme;
       if (supertype == null || !_refusalTypes.contains(supertype)) continue;
-      if (name == 'RefusalHoldingNoSentText' &&
-          clause == _Clause.extended &&
-          supertype == 'FormatException') {
-        continue;
-      }
       found.add('$name ${clause.keyword} $supertype');
     }
   }
@@ -274,7 +270,7 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
     for (AstNode? n = node.parent; n != null; n = n.parent) {
       if (n case CatchClause(:final exceptionType?, :final exceptionParameter?)
           when exceptionParameter.name.lexeme == name) {
-        return exceptionType.toSource() == 'RefusalHoldingNoSentText';
+        return exceptionType.toSource() == 'Refusal';
       }
     }
     return false;
@@ -283,17 +279,26 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
 
 final _entry = ObjectId.parse('a' * 64)!;
 final _kind = RelayedEventSource.parse('teams')!.kind;
-final _head = encodeDeliveryHead(
-  DateTime.utc(2026, 12, 14),
-  Translations.one(const NothingToAdmit()),
+final _written = JsonObject.decode(
+  utf8.decode(
+    entriesOf(
+      encodeRelayedTranslations(
+        RelayedEvent(
+          source: RelayedEventSource.parse('teams')!,
+          bytes: Uint8List(0),
+        ),
+        Translations.one(Translated(said)),
+      ),
+    ).single.$2,
+  ),
 );
 
-/// [head] as a delivery's head line, read as the docking station reads it.
-ReadOfRelayedEntry<RelayedTranslation>? _readHead(JsonObject head) =>
+/// [entry] read as the docking station reads it.
+ReadOfRelayedTranslation? _readEntry(JsonObject entry) =>
     RelayedTranslation.read(
       _entry,
       _kind,
-      Uint8List.fromList(utf8.encode('${jsonEncode(head)}\n{}\n')),
+      Uint8List.fromList(utf8.encode(jsonEncode(entry))),
     );
 
 const _sent = 'SENT-TEXT-7f3a';
@@ -312,8 +317,8 @@ String? _refusal(Object? Function() decode) {
 }
 
 void main() {
-  test('every refusal in lib/ is built by `refused`, and only its message '
-      'is passed on', () {
+  test('every refusal in lib/ is a `Refusal`, and only its message is '
+      'passed on', () {
     final files = [
       for (final file in Directory('lib').listSync(recursive: true))
         if (file is File && file.path.endsWith('.dart')) file,
@@ -342,14 +347,13 @@ void main() {
         o() => const JsonFieldException.at(path, 'w');
         p() => core.FormatException('p');
         q() => new core.FormatException('q');
-        i() => RefusalHoldingNoSentText._('e', 'f');
-        refused(a, b) => RefusalHoldingNoSentText._(a, b);
+        i() => Refusal.of(TranslatedEventPart.key);
         j() { try {} on FormatException catch (e) {} }
         k() { try {} catch (e) {} }
-        l() { try {} on RefusalHoldingNoSentText catch (e) {} }
+        l() { try {} on Refusal catch (e) {} }
         m() { try {} on FormatException {} }
         class Leaky extends FormatException {}
-        final class RefusalHoldingNoSentText extends FormatException {}
+        final class Refusal extends FormatException {}
       '''),
       [
         'FormatException built in f',
@@ -359,10 +363,10 @@ void main() {
         'JsonFieldException built in o',
         'FormatException built in p',
         'FormatException built in q',
-        'RefusalHoldingNoSentText built in i',
         'catch binds a FormatException in j',
         'catch binds a anything in k',
         'Leaky extends FormatException',
+        'Refusal extends FormatException',
       ],
     );
   });
@@ -372,7 +376,7 @@ void main() {
       refusalBreaks('''
         class A implements FormatException {}
         class B extends Object with JsonFieldException {}
-        class C extends RefusalHoldingNoSentText {}
+        class C extends Refusal {}
         class D = Object with M implements FormatException;
         mixin E on FormatException {}
         mixin F implements JsonFieldException {}
@@ -380,18 +384,19 @@ void main() {
         extension type H(FormatException e) implements FormatException {}
         final class I extends UnreadableForTrajectoryFollowers {}
         class J implements Exception {}
-        final class RefusalHoldingNoSentText extends FormatException {}
+        final class Refusal extends FormatException {}
       '''),
       [
         'A implements FormatException',
         'B with JsonFieldException',
-        'C extends RefusalHoldingNoSentText',
+        'C extends Refusal',
         'D implements FormatException',
         'E on FormatException',
         'F implements JsonFieldException',
         'G implements FormatException',
         'H implements FormatException',
         'I extends UnreadableForTrajectoryFollowers',
+        'Refusal extends FormatException',
       ],
     );
   });
@@ -404,10 +409,10 @@ void main() {
         a() => unreadable('literal');
         b() => unreadable('adjacent ' 'literals');
         c() => unreadable('`$field` names a constant');
-        d() { try {} on RefusalHoldingNoSentText catch (e) {
+        d() { try {} on Refusal catch (e) {
           return unreadable(e.message);
         } }
-        e() { try {} on RefusalHoldingNoSentText catch (e) {
+        e() { try {} on Refusal catch (e) {
           return unreadable('wrapped: ${e.message}');
         } }
         f(json) => unreadable('`${json.raw('kind')}` is no kind');
@@ -546,33 +551,33 @@ void main() {
           }),
         ),
       ),
-      'delivery head key': _refusal(
-        () => _readHead(_head.withFields({_sent: 1})),
-      ),
-      'delivery received at': _refusal(
-        () => _readHead(_head.withFields({'receivedAt': _sent})),
-      ),
-      'delivery translation word': _refusal(
-        () => _readHead(
-          _head.withFields({
-            'translations': [_sent],
+      'verdict card secret': _refusal(
+        () => decodeTranslatedEvent(
+          about<ShownMessageJudged>().withFields({
+            'approvalCardSecretSha256': _sent,
           }),
         ),
       ),
-      'delivery translated event': _refusal(
-        () => _readHead(
-          _head.withFields({
-            'translations': [
-              translated.withFields({'case': _sent}),
-            ],
+      'entry key': _refusal(() => _readEntry(_written.withFields({_sent: 1}))),
+      'entry bytes sha256': _refusal(
+        () =>
+            _readEntry(_written.withFields({'relayedEventBytesSha256': _sent})),
+      ),
+      'entry event word': _refusal(
+        () => _readEntry(_written.withFields({'event': _sent})),
+      ),
+      'entry translated event': _refusal(
+        () => _readEntry(
+          _written.withFields({
+            'event': translated.withFields({'case': _sent}),
           }),
         ),
       ),
-      'delivery head not JSON': _refusal(
+      'entry not JSON': _refusal(
         () => RelayedTranslation.read(
           _entry,
           _kind,
-          Uint8List.fromList(utf8.encode('{"$_sent"\n{}\n')),
+          Uint8List.fromList(utf8.encode('{"$_sent"')),
         ),
       ),
     };

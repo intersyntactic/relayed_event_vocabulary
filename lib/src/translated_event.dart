@@ -2,24 +2,32 @@
 /// delivery, and all it makes.
 ///
 /// A relay runs its source's [TranslatesRelayedEvents] on each delivery it
-/// takes in and records the delivery and its [Translations] as one entry.
-/// The docking station reads only the translations, and never the bytes a
-/// stranger sent.
+/// takes in and records an entry for each event it [Translated]. The
+/// docking station reads only those, and never the bytes a stranger sent.
 library;
 
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
+        ApprovalCardSecretSha256,
+        ApprovedVerdict,
+        CardButton,
         ConversationKind,
+        HeldOffVerdict,
+        Edited,
+        PlatformName,
         PostEndpoint,
+        ServerAssignedMessageId,
         SourceMessageId,
+        KnownAuthor,
+        Quote,
         UserSaid,
         VerdictOnShownMessage,
         WhatChanged;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
     show Effort, ModelAndAccount;
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
-    show ActorId, TrajectoryId;
+    show ActorId, ActorIdSource, TrajectoryId;
 
 import 'call_settings.dart' show HowCallSettingsWereChosen;
 import 'relayed_event.dart' show EventKey, RelayedEvent, RelayedEventSource;
@@ -29,19 +37,22 @@ import 'whether_said_by_a_person.dart';
 /// A source's translator of its relay's deliveries into the docking
 /// station's terms.
 ///
-/// [translate] runs once, when the relay takes a delivery in, and reads
-/// that delivery alone: the bytes a stranger sent are parsed once, at
-/// receipt, and never replayed.
+/// [translate] reads one delivery alone. A relay runs it when it takes the
+/// delivery in, and may run it again on the same bytes, from its store of
+/// what it received, to check what it recorded.
 abstract interface class TranslatesRelayedEvents {
   /// The source whose deliveries this translates.
   RelayedEventSource get source;
 
-  /// [event] translated. A pure function of [event].
+  /// [event] translated. A pure function of [event]'s bytes: given the
+  /// same bytes, it gives the same translations, so a source's retry writes
+  /// the same entries again and the logbook holds them once. In particular
+  /// each event's address and key come from those bytes alone, never from
+  /// earlier deliveries or a lookup (see [EventKey]).
   ///
   /// [Unreadable] is how it says it can't read [event]. A throw is a bug in
-  /// the translator, which the relay records as [Unreadable] too, so the
-  /// source's retry of the same bytes is decided once rather than refused
-  /// again.
+  /// the translator, which the relay treats as [Unreadable] too. Neither is
+  /// recorded.
   Translations translate(RelayedEvent event);
 }
 
@@ -130,6 +141,42 @@ sealed class AddressedEvent {
   /// Who it comes from, or null for no one the module can name.
   ActorId? get from;
 
+  /// Every actor it names: who it was sent to, who it comes from, who
+  /// joined, and the author of a message it or its edit quotes, when the
+  /// relay knows them.
+  Iterable<ActorId> get actors => [
+    ?addressedTo,
+    ?from,
+    ...switch (this) {
+      ActorsJoinedAddress(:final joiners) => joiners,
+      MessageSaid(
+        node: UserSaid(quotes: Quote(author: KnownAuthor(:final actor))),
+      ) =>
+        [actor],
+      MessageChanged(
+        change: Edited(quotes: Quote(author: KnownAuthor(:final actor))),
+      ) =>
+        [actor],
+      MessageSaid() ||
+      MessageChanged() ||
+      ShownMessageJudged() ||
+      PersonChoseCallSettings() ||
+      PersonAskedToCloseTrajectory() => const <ActorId>[],
+    },
+  ];
+
+  /// Whether every address and actor it names is [platform]'s: its address,
+  /// the address containing it, its post endpoint and its [actors]. A relay
+  /// vouches only for its own platform, so a reader refuses an event naming
+  /// another's.
+  bool namesOnly(PlatformName platform) {
+    final actorSource = ActorIdSource.parse(platform.value);
+    return addressInExternalSystem.platform == platform &&
+        (containingAddress?.platform ?? platform) == platform &&
+        (postEndpoint?.platform ?? platform) == platform &&
+        actors.every((actor) => actor.source == actorSource);
+  }
+
   /// What "not decided twice" compares, within [addressInExternalSystem]: the
   /// same for two events that record one thing, as a redelivery does, and
   /// different for two things, including two changes to one message.
@@ -196,8 +243,8 @@ final class MessageSaid extends AdmissibleEvent {
 }
 
 /// An event about a message said earlier, [earlierMessage]: a change to it
-/// ([MessageChanged]) or a verdict on it ([ShownMessageJudged]). It goes on
-/// the trajectory that message is on, and never starts one.
+/// ([MessageChanged]) or a settings choice made from it
+/// ([PersonChoseCallSettings]). It never starts a trajectory.
 sealed class EventAboutEarlierMessage extends AdmissibleEvent {
   const EventAboutEarlierMessage({
     required super.addressInExternalSystem,
@@ -286,15 +333,19 @@ final class ActorsJoinedAddress extends AdmissibleEvent {
   }
 }
 
-/// A person's [verdict] on [to], something the agent showed them, such as
-/// Approve, Not yet or a proposed correction on a card. Named for what the
-/// person said, not for the button, so a Slack button reads the same.
+/// A person pressed [button] on [to], an approval card the agent posted.
 ///
-/// It names the message, never a turn: the trajectory's crux builds the
-/// annotation, a `NodeApproval`, a `NodeSeenMark` or a `NodeCorrection`,
-/// once it knows which turn [to] showed. A verdict always names who gave
-/// it, since a verdict from no one approves nothing.
-final class ShownMessageJudged extends EventAboutEarlierMessage {
+/// It names the post, never a turn: the trajectory's crux builds the
+/// annotation, a `NodeApproval` or a `NodeSeenMark`, once it knows which
+/// turn [to] showed. It always names who pressed, since a press by no one
+/// approves nothing. It goes on the trajectory open at its address and never
+/// starts one.
+///
+/// A press counts only when all of these hold: [to] is the card posted in
+/// the conversation of the trajectory this was admitted onto,
+/// [approvalCardSecretSha256] is that card's for [button], and [from] may
+/// answer it. This holds what a relay read, not that any of them do.
+final class ShownMessageJudged extends AdmissibleEvent {
   const ShownMessageJudged({
     required super.addressInExternalSystem,
     required super.containingAddress,
@@ -303,19 +354,33 @@ final class ShownMessageJudged extends EventAboutEarlierMessage {
     required this.from,
     required super.key,
     required this.to,
-    required this.verdict,
+    required this.approvalCardSecretSha256,
+    required this.button,
   });
 
   @override
   final ActorId from;
 
-  /// The message judged, such as the card, as it was sent.
-  final SourceMessageId to;
+  /// The card, by the id its platform's server gave it when the agent posted
+  /// it, as the posting side records it. On some platforms it is unique only
+  /// within its conversation, so a reader matches it within the trajectory
+  /// this was admitted onto, never by the id alone.
+  final ServerAssignedMessageId to;
 
-  final VerdictOnShownMessage verdict;
+  /// The sha256 of the secret the pressed button brought back. Each button
+  /// of a card has its own secret, so a reader compares this with
+  /// [button]'s: matching either one would let a refusal seen going by
+  /// approve. A press that brings back no well-formed secret is not one of
+  /// these: its relay logs it and records nothing.
+  final ApprovalCardSecretSha256 approvalCardSecretSha256;
 
-  @override
-  SourceMessageId get earlierMessage => to;
+  final CardButton button;
+
+  /// What pressing [button] says.
+  VerdictOnShownMessage get verdict => switch (button) {
+    CardButton.approve => const ApprovedVerdict(),
+    CardButton.refuse => const HeldOffVerdict(),
+  };
 }
 
 /// [from] chose [settings] at [effort] for the model calls of the

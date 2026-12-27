@@ -5,10 +5,11 @@ import 'dart:convert';
 
 import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
-    show ConversationKind, encodePostEndpoint;
+    show CardButton, ConversationKind, encodePostEndpoint;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show TrajectoryId;
 import 'package:test/test.dart';
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart';
 
 import 'translated_events.dart';
 
@@ -26,14 +27,14 @@ void _refusedWhenMissingOr(String field, List<Object?> wrong) {
   test('a missing `$field` is refused', () {
     expect(
       () => decodeTranslatedEvent(good.without({field})),
-      throwsA(isA<RefusalHoldingNoSentText>()),
+      throwsA(isA<Refusal>()),
     );
   });
   test('a `$field` it does not know is refused, not read as not known', () {
     for (final value in wrong) {
       expect(
         () => decodeTranslatedEvent(good.withFields({field: value})),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$value',
       );
     }
@@ -41,10 +42,9 @@ void _refusedWhenMissingOr(String field, List<Object?> wrong) {
 }
 
 const _postEndpointField =
-    '"postEndpoint":{"addressPrefix":'
-    '{"origin":"https://smba.trafficmanager.net",'
-    '"pathPrefix":"/amer/v3/conversations/19:x/activities/"},'
-    '"case":"under-web-address"}';
+    '"postEndpoint":{"pinned":{"conversation":"19:x",'
+    '"serviceUrl":"https://smba.trafficmanager.net/amer/"},'
+    '"platform":"teams"}';
 
 void main() {
   group('the kind of conversation something said was in', () {
@@ -144,6 +144,7 @@ void main() {
         'message-changed',
         'actors-joined-address',
         'shown-message-judged',
+        'shown-message-judged',
         'person-chose-call-settings',
         'person-asked-to-close-trajectory',
       ],
@@ -187,27 +188,28 @@ void main() {
     ]) {
       expect(
         () => decodeTranslatedEvent(JsonObject.of(bad)),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$bad',
       );
     }
   });
 
-  test('a post endpoint with an extra field, on it or in its address '
-      'prefix, is refused', () {
+  test('a post endpoint with an extra field, no pins, a pin that is no '
+      'name or a platform that is no name is refused', () {
     final good = encodePostEndpoint(postEndpoint);
-    final prefix = good.object('addressPrefix');
     for (final endpoint in [
       good.withFields({'extra': 1}),
+      good.withFields({'pinned': <String, Object?>{}}),
       good.withFields({
-        'addressPrefix': prefix.withFields({'extra': 1}),
+        'pinned': {'not a name': '19:x'},
       }),
+      good.withFields({'platform': 'My Space'}),
     ]) {
       expect(
         () => decodeTranslatedEvent(
           encodeTranslatedEvent(said).withFields({'postEndpoint': endpoint}),
         ),
-        throwsA(isA<RefusalHoldingNoSentText>()),
+        throwsA(isA<Refusal>()),
         reason: '$endpoint',
       );
     }
@@ -230,6 +232,9 @@ void main() {
     };
     expect(decodeTranslatedEvent(JsonObject.of(good)), isA<MessageSaid>());
     final settings = encodeTranslatedEvent(choseSettings);
+    final judged = encodeTranslatedEvent(
+      everyAddressedEvent.whereType<ShownMessageJudged>().first,
+    );
     final settingsField = settings.object('settings');
     final bad = <Map<String, Object?>, String>{
       {...good, 'extra': 1}: '`translatedEvent` is not free of fields',
@@ -258,6 +263,24 @@ void main() {
         'to': 'c|1',
         'verdict': {'shape': 'ApprovedVerdict'},
       }: '`from` is not an actor',
+      // A verdict names the post by the id its server gave it.
+      for (final to in <Object?>['', 'has space', 'a' * 257, 1, null])
+        judged.withFields({'to': to}).asUncheckedMap():
+            '`to` is not a message id its server assigned',
+      // No approval card button makes a correction, and what was typed with
+      // one could hold the button's secret.
+      judged.withFields({
+        'verdict': {
+          'shape': 'ProposedCorrectionVerdict',
+          'inputs': {'secret': 'e' * 64},
+        },
+      }).asUncheckedMap(): '`verdict` is not an approval or a holding off',
+      // A verdict always holds its button's secret, as a sha256.
+      judged.without({'approvalCardSecretSha256'}).asUncheckedMap():
+          '`approvalCardSecretSha256` is not a sha256 in lower-case hex',
+      for (final hash in <Object?>['', 'A' * 64, 'a' * 63, 'g' * 64, 1, null])
+        judged.withFields({'approvalCardSecretSha256': hash}).asUncheckedMap():
+            '`approvalCardSecretSha256` is not a sha256 in lower-case hex',
       settings.withFields({'how': 'chosen'}).asUncheckedMap():
           '`how` is not "chosenInDialog"',
       settings.withFields({
@@ -276,13 +299,74 @@ void main() {
       expect(
         () => decodeTranslatedEvent(JsonObject.of(json)),
         throwsA(
-          isA<RefusalHoldingNoSentText>().having(
-            (r) => r.message,
-            'message',
-            contains(why),
-          ),
+          isA<Refusal>().having((r) => r.message, 'message', contains(why)),
         ),
         reason: '$json',
+      );
+    }
+  });
+
+  test('a verdict reads back any id a server gives a post, one character '
+      'to 256', () {
+    final judged = everyAddressedEvent.whereType<ShownMessageJudged>().first;
+    for (final id in [
+      'a',
+      '1700000000.000100',
+      '1:1700000000000',
+      'wamid.HBgLMTU1NTEyMzQ1NjcVAgARGBI5QjQ2RkFDRjM0MzA2QkU3QjYA',
+      '~' * 256,
+    ]) {
+      final json = encodeTranslatedEvent(judged).withFields({'to': id});
+      final read = decodeTranslatedEvent(json);
+      expect(
+        read,
+        isA<ShownMessageJudged>().having((j) => j.to.value, 'to', id),
+      );
+    }
+  });
+
+  test('a verdict writes the sha256 of its button\'s secret, never the '
+      'secret, and reads it back', () {
+    // 32 bytes of 0xee, as `printf` and `shasum -a 256` hash them.
+    const sha256OfSecret =
+        '4d12332c7f14cdaafa2b617b50feec749250000a8d75662c72c8931374176fca';
+    final judged = everyAddressedEvent.whereType<ShownMessageJudged>().first;
+    final json = encodeTranslatedEvent(judged);
+    expect(json.raw('approvalCardSecretSha256'), sha256OfSecret);
+    expect(jsonEncode(json), isNot(contains('e' * 64)));
+    expect(
+      decodeTranslatedEvent(json),
+      isA<ShownMessageJudged>().having(
+        (j) => j.approvalCardSecretSha256,
+        'approvalCardSecretSha256',
+        judged.approvalCardSecretSha256,
+      ),
+    );
+  });
+
+  test('each button writes the verdict it stands for, and reads back as '
+      'that button', () {
+    final judged = everyAddressedEvent.whereType<ShownMessageJudged>();
+    expect(
+      {
+        for (final event in judged)
+          event.button: encodeTranslatedEvent(event)
+              .object('verdict')
+              .string('shape'),
+      },
+      {
+        CardButton.approve: 'ApprovedVerdict',
+        CardButton.refuse: 'HeldOffVerdict',
+      },
+    );
+    for (final event in judged) {
+      expect(
+        decodeTranslatedEvent(encodeTranslatedEvent(event)),
+        isA<ShownMessageJudged>().having(
+          (e) => e.button,
+          'button',
+          event.button,
+        ),
       );
     }
   });

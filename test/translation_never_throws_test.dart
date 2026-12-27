@@ -1,10 +1,12 @@
 // The docking station switches over what RelayedTranslation.read returns
-// and catches nothing, so read must never throw, whatever a head holds:
+// and catches nothing, so read must never throw, whatever an entry holds:
 // anything wrong is an EntryRefused. Random bytes rarely get past the JSON
-// parse, so this mutates real heads, at every depth, and their bytes.
+// parse, so this mutates real entries, at every depth, and their bytes.
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+
+import 'package:checked_json/checked_json.dart' show JsonObject;
 
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
@@ -15,18 +17,20 @@ import 'translated_events.dart';
 final _entry = ObjectId.parse('a' * 64)!;
 final _kind = RelayedEventSource.parse('teams')!.kind;
 
-/// Every head a relay writes from the fixtures, as plain JSON.
-final _heads = [
-  for (final translation in [
-    for (final event in everyAddressedEvent) Translated(event),
-    const NothingToAdmit(),
-    const Unreadable(),
-  ])
-    jsonDecode(
-      jsonEncode(
-        encodeDeliveryHead(DateTime.utc(2026), Translations.one(translation)),
+/// Every entry a relay writes from the fixtures, as plain JSON.
+final _entries = [
+  for (final (_, body) in entriesOf(
+    encodeRelayedTranslations(
+      RelayedEvent(
+        source: RelayedEventSource.parse('teams')!,
+        bytes: Uint8List(0),
       ),
+      Translations.of([
+        for (final event in everyAddressedEvent) Translated(event),
+      ])!,
     ),
+  ))
+    jsonDecode(jsonEncode(JsonObject.decode(utf8.decode(body)))),
 ];
 
 const _strings = [
@@ -106,8 +110,8 @@ Object? _mutated(Random random, Object? json) {
   }
 }
 
-/// The outcome of reading [head] as a head line; fails the test, naming
-/// [head], if read throws.
+/// Reads [body] as an entry; fails the test, naming it as [what], if read
+/// throws.
 void _readsWithoutThrowing(Uint8List body, String what) {
   try {
     final read = RelayedTranslation.read(_entry, _kind, body);
@@ -118,30 +122,30 @@ void _readsWithoutThrowing(Uint8List body, String what) {
 }
 
 void main() {
-  test('read never throws on a head mutated at any depth', () {
+  test('read never throws on an entry mutated at any depth', () {
     final random = Random(20261215);
     var refused = 0;
     for (var i = 0; i < 20000; i++) {
-      var head = _heads[random.nextInt(_heads.length)];
+      var entry = _entries[random.nextInt(_entries.length)];
       for (var n = 1 + random.nextInt(3); n > 0; n--) {
-        head = _mutated(random, head);
+        entry = _mutated(random, entry);
       }
-      final text = jsonEncode(head);
-      final body = Uint8List.fromList(utf8.encode('$text\n{}\n'));
+      final text = jsonEncode(entry);
+      final body = Uint8List.fromList(utf8.encode(text));
       _readsWithoutThrowing(body, text);
       if (RelayedTranslation.read(_entry, _kind, body) is EntryRefused) {
         refused++;
       }
     }
-    // Most mutations break a head; if none did, the mutator is broken.
+    // Most mutations break an entry; if none did, the mutator is broken.
     expect(refused, greaterThan(10000));
   });
 
-  test('read never throws on a head whose bytes are corrupted', () {
+  test('read never throws on an entry whose bytes are corrupted', () {
     final random = Random(1215);
     for (var i = 0; i < 20000; i++) {
       final bytes = <int>[
-        ...utf8.encode(jsonEncode(_heads[random.nextInt(_heads.length)])),
+        ...utf8.encode(jsonEncode(_entries[random.nextInt(_entries.length)])),
       ];
       for (var n = 1 + random.nextInt(4); n > 0; n--) {
         final at = random.nextInt(bytes.length);
@@ -154,10 +158,7 @@ void main() {
             bytes.insert(at, random.nextInt(256));
         }
       }
-      _readsWithoutThrowing(
-        Uint8List.fromList([...bytes, 0x0a]),
-        base64Encode(bytes),
-      );
+      _readsWithoutThrowing(Uint8List.fromList(bytes), base64Encode(bytes));
     }
   });
 }

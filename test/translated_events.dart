@@ -1,25 +1,30 @@
 // One translated event of each case, for the tests to write and read back.
+import 'dart:typed_data';
+
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
+        ApprovalCardSecret,
+        CardButton,
+        PlatformName,
         ConversationKind,
         Deleted,
         Edited,
-        InputFieldId,
-        PostsUnderWebAddress,
-        ProposedCorrectionVerdict,
+        PinName,
+        PostEndpoint,
         ReceivedText,
+        ServerAssignedMessageId,
         SourceMessageId,
         UserSaid;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart'
+    show SenderWritableKind;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
     show Effort, ModelAndAccount, ModelName;
 import 'package:is_account_vocabulary/is_account_vocabulary.dart' show Account;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
     show ActorId, TrajectoryId;
-import 'package:is_web_address_vocabulary/is_web_address_vocabulary.dart'
-    show AddressPrefix, Origin, PathPrefix;
 
 final trajectoryHex = 'c' * 64;
 final addressInExternalSystem = AddressInExternalSystem.parse(
@@ -30,12 +35,10 @@ final key = EventKey.parse('message:1')!;
 final from = ActorId.parse('teams:t/p')!;
 final bot = ActorId.parse('teams:t/bot:app')!;
 final message = SourceMessageId.parse('19:x;messageid=1|1')!;
-final postEndpoint = PostsUnderWebAddress(
-  AddressPrefix.of(
-    Origin.parse('https://smba.trafficmanager.net')!,
-    PathPrefix.parse('/amer/v3/conversations/19:x/activities/')!,
-  ),
-);
+final postEndpoint = PostEndpoint.of(PlatformName.parse('teams')!, {
+  PinName.parse('serviceUrl')!: 'https://smba.trafficmanager.net/amer/',
+  PinName.parse('conversation')!: '19:x',
+})!;
 
 final said = MessageSaid(
   addressInExternalSystem: addressInExternalSystem,
@@ -127,12 +130,20 @@ final translatedEvents = <AdmissibleEvent>[
     postEndpoint: postEndpoint,
     from: from,
     key: key,
-    to: message,
-    verdict: ProposedCorrectionVerdict({
-      InputFieldId.parse('note')!: ReceivedText.withBadCharactersReplaced(
-        'not yet',
-      ),
-    }),
+    to: ServerAssignedMessageId.parse('1700000000000')!,
+    approvalCardSecretSha256: ApprovalCardSecret.parse('e' * 64)!.sha256,
+    button: CardButton.approve,
+  ),
+  ShownMessageJudged(
+    addressInExternalSystem: addressInExternalSystem,
+    containingAddress: containingAddress,
+    addressedTo: bot,
+    postEndpoint: postEndpoint,
+    from: from,
+    key: key,
+    to: ServerAssignedMessageId.parse('1700000000000')!,
+    approvalCardSecretSha256: ApprovalCardSecret.parse('d' * 64)!.sha256,
+    button: CardButton.refuse,
   ),
   choseSettings,
 ];
@@ -153,3 +164,14 @@ final everyAddressedEvent = <AddressedEvent>[...translatedEvents, closeAsked];
 
 /// A proposal's hash, for an [AcceptedProposal].
 final proposal = ObjectId.parse('b' * 64)!;
+
+/// The entries [encoded] holds; throws if the encoder refused, which these
+/// fixtures never should.
+List<(SenderWritableKind, Uint8List)> entriesOf(
+  EncodedRelayedTranslations encoded,
+) => switch (encoded) {
+  EntriesToWrite(:final entries) => entries,
+  TranslationNamesAnotherPlatform(:final item) => throw StateError(
+    'item $item names another platform',
+  ),
+};

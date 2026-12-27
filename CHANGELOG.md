@@ -1,6 +1,95 @@
 Each version is tagged `is_relayed_event_vocabulary-vX.Y.Z` on the commit it
 is published from.
 
+## 0.13.0
+
+- A relay records one entry for each event it translated, and nothing
+  else: no delivery head, no evidence, no time received. Its kind is still
+  `<source>-event`, and its body is one JSON object,
+  `{"event": <translated event>, "relayedEventBytesSha256": <hex>,
+  "translationFormat": 5}`. `encodeRelayedTranslations(event,
+  translations)` returns `EntriesToWrite`, one `(kind, body)` for each
+  `Translated` item, in order (`NothingToAdmit` and `Unreadable` items
+  leave none), or `TranslationNamesAnotherPlatform` with the item's
+  position when any event fails the reader's platform check, so a relay
+  finds its translator's bug instead of writing an entry the station
+  refuses. Nothing of that delivery is encoded. With no clock
+  and no stranger's bytes in it, the same delivery translated again writes
+  the same entries. A relay writes each as a chain start and takes the
+  logbook's duplicate refusal as success, so a source's retry is held
+  once (README, "What a relay must do").
+- `RelayedTranslation` is one event: `entry`, `source`,
+  `relayedEventBytesSha256` and `event`. `RelayedTranslation.read` returns
+  a `ReadOfRelayedTranslation`: `EntryRead`, `EntryRefused` or
+  `EntryFormatNewerThanThisReads`. The format is `TranslationFormat`, named
+  by `translationFormat`; the first is 5, and every delivery head is
+  refused. Refusals name a `RelayedTranslationPart`.
+- `RelayedDelivery`, `encodeRelayedDelivery`, `encodeDeliveryHead`,
+  `DeliveryHeadFormat`, `RelayedDeliveryPart`, `ReadOfRelayedEntry`,
+  `EntryHeadNewerThanThisReads` and `RelayedTranslation.receivedAt` and
+  `.translations` are gone. So is `RelayedEvent.receivedAt`: a translator
+  reads only the delivered bytes.
+- `RelayedEvent.bytesSha256` is a `RelayedEventBytesSha256`, an
+  is_content_id `Sha256Name` of the bytes the translator read, and the
+  name a relay keeps those bytes under for a later check.
+- An event's address and key must be made from the delivered bytes alone,
+  never from earlier deliveries or a lookup, since the docking station
+  decides once for each pair. `compareEventIdentities(first, second)` lists
+  each item where two translations of the same delivery name different
+  identities, for a relay's tests to run over every path it takes in.
+- Requires is_conversation_vocabulary ^0.17.0 and checked_json ^0.7.7. A translated event's
+  `postEndpoint` is that package's one `PostEndpoint`: the conversation's
+  platform, an open `PlatformName`, and its pinned values, written
+  `{"platform": <source>, "pinned": {<name>: <value>, ...}}`. It names no
+  post shape; the address a post may go to is the shape's, checked when a
+  post is granted.
+- A relay vouches only for its own platform's addresses and actors.
+  `RelayedTranslation.read` refuses an entry whose event names an address,
+  containing address, post endpoint or actor of a platform other than the
+  entry's source, such as a `teams-event` entry naming a `slack:` address
+  or author. The actors are `addressedTo`, `from`, the joiners and the
+  known author of a message quoted, or quoted by an edit
+  (`AddressedEvent.actors`). The refusal is
+  `RelayedTranslationPart.platform`; `AddressedEvent.namesOnly` is the
+  check.
+- Requires is_node_vocabulary ^0.1.1, for `ActorId.source`.
+- Requires is_logbook_vocabulary ^0.12.0 and is_model_vocabulary ^0.11.1.
+  Nothing this package takes from either has changed.
+- `ShownMessageJudged.to` is a `ServerAssignedMessageId`: the id the
+  platform's server gave the agent's post, exactly as its posting side
+  records it. A reader matches it within the trajectory the verdict was
+  admitted onto, never by the id alone, which some platforms repeat across
+  conversations. It was a `SourceMessageId`. A verdict is no longer an
+  `EventAboutEarlierMessage`: it names a post, not a message someone said,
+  and goes on the trajectory open at its address. `TranslatedEventPart.to`
+  says "a message id its server assigned".
+- `RelayedEventSource` holds the conversation vocabulary's `PlatformName`,
+  as `platform`, and `RelayedEventSource.of` makes one from it. A source is
+  now parsed as a platform name: words of lowercase letters and digits
+  joined by single hyphens, at most 32 characters, so `teams-` and
+  `teams--x` are no longer sources.
+- `ShownMessageJudged` is a press on an approval card's button. It is built
+  from `button`, conversation's `CardButton`, and `verdict` follows from it:
+  `ApprovedVerdict` or `HeldOffVerdict`, written as before. A
+  `ProposedCorrectionVerdict` is refused: no approval card button makes
+  one, and its inputs could carry the button's secret.
+- `ShownMessageJudged.approvalCardSecretSha256` is required: the sha256 of
+  the secret the pressed button brought back, conversation's
+  `ApprovalCardSecretSha256`. Each button of a card has its own secret, and
+  a reader accepts a press only when this is the hash of the pressed
+  button's. The README says how a relay makes it, once. A press with no
+  well-formed secret is no verdict and leaves no entry.
+- Refusals come from is_refusal_vocabulary ^0.2.0: every decoder here
+  throws its sealed `Refusal`, made by `Refusal.of` from this package's
+  `TranslatedEventPart` or `RelayedTranslationPart`, and `RefusablePart`,
+  `replacingForeignRefusal` and `parsedOrRefused` are its. This package's
+  `RefusalHoldingNoSentText`, `refused` and own copies of those are gone,
+  and nothing re-exports them: import is_refusal_vocabulary. The message is
+  unchanged (`` `field` is not wanted ``); `toString` now starts
+  `Refusal:`, and `parsedOrRefused` also replaces a foreign
+  `FormatException` thrown by its parse.
+- is_web_address_vocabulary is no longer a dev dependency.
+
 ## 0.12.0
 
 - Requires is_conversation_vocabulary ^0.14.0, is_model_vocabulary ^0.10.0

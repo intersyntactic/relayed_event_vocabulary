@@ -1,7 +1,6 @@
-// Each narrow library is imported by code that must not load some reader:
-// a follower of trajectories none, the docking station no reader past a
-// delivery's head. These walk every import, export and part in this
-// package to hold that.
+// Each narrow library is imported by code that must not load a reader of
+// what strangers sent, such as a follower of trajectories. These walk every
+// import, export and part in this package to hold that.
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -9,12 +8,10 @@ import 'package:test/test.dart';
 import 'dependency_boundary_test.dart' show directiveUris;
 
 /// The files in this package that decode text a stranger's bytes became:
-/// a translated event, a delivery's head, its evidence.
+/// a translated event, and the entry that holds one.
 const _decoders = {
   'lib/src/translated_event_wire.dart',
-  'lib/src/delivery_lines.dart',
   'lib/src/relayed_translation.dart',
-  'lib/src/relayed_delivery.dart',
 };
 
 /// Each narrow library, and the files it must never reach.
@@ -23,8 +20,6 @@ final _mustNotReach = <String, Set<String>>{
   'lib/translated_event_case.dart': _decoders,
   'lib/call_settings.dart': _decoders,
   'lib/refusal.dart': _decoders,
-  // For the docking station, which reads a delivery's head alone.
-  'lib/relayed_translation.dart': {'lib/src/relayed_delivery.dart'},
 };
 
 /// Every file in this package [start] reaches by import, export or part,

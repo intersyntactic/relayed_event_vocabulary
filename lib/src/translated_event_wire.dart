@@ -11,7 +11,13 @@ import 'package:checked_json/checked_json.dart';
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
+        ApprovalCardSecretSha256,
+        ApprovedVerdict,
+        CardButton,
+        HeldOffVerdict,
+        ProposedCorrectionVerdict,
         ConversationKind,
+        ServerAssignedMessageId,
         SourceMessageId,
         UserSaid,
         VerdictOnShownMessage,
@@ -20,6 +26,8 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         encodePostEndpoint;
 import 'package:is_node_vocabulary/is_node_vocabulary.dart'
     show ActorId, TrajectoryId;
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart'
+    show Refusal, parsedOrRefused, replacingForeignRefusal;
 
 import 'call_settings.dart'
     show HowCallSettingsWereChosen, decodeCallSettings, encodeCallSettings;
@@ -37,7 +45,7 @@ import 'whether_said_by_a_person.dart';
 const translatedEventNodeShapes = <String, Set<String>>{
   'node': {UserSaid.shapeName},
   'change': WhatChanged.shapeNames,
-  'verdict': VerdictOnShownMessage.shapeNames,
+  'verdict': {ApprovedVerdict.shapeName, HeldOffVerdict.shapeName},
 };
 
 /// [event] as JSON:
@@ -53,8 +61,9 @@ const translatedEventNodeShapes = <String, Set<String>>{
 /// [UserSaid], `"conversationKind"`, `"forTheAgent"` and `"byAPerson"`;
 /// `message-changed`, with `"from"?`, `"message"` and
 /// `"change"`, a [WhatChanged]; `actors-joined-address`, with `"from"?` and
-/// `"joiners"`; `shown-message-judged`, with `"from"`, `"to"` and
-/// `"verdict"`, a [VerdictOnShownMessage]; `person-chose-call-settings`,
+/// `"joiners"`; `shown-message-judged`, with `"from"`, `"to"`,
+/// `"approvalCardSecretSha256"`, in hex, and `"verdict"`, an
+/// [ApprovedVerdict] or a [HeldOffVerdict]; `person-chose-call-settings`,
 /// with `"from"`, `"on"`, `"settings"` (the account, model and effort, as a
 /// `call-settings-chosen` entry writes them) and `"how"`;
 /// `person-asked-to-close-trajectory`, with `"from"`, `"message"` and
@@ -89,11 +98,18 @@ JsonObject encodeTranslatedEvent(AddressedEvent event) => JsonObject.of({
       'from': ?from?.value,
       'joiners': [for (final joiner in joiners) joiner.value],
     },
-    ShownMessageJudged(:final from, :final to, :final verdict) => {
-      'from': from.value,
-      'to': to.value,
-      'verdict': verdict.toJson(),
-    },
+    ShownMessageJudged(
+      :final from,
+      :final to,
+      :final approvalCardSecretSha256,
+      :final verdict,
+    ) =>
+      {
+        'from': from.value,
+        'to': to.value,
+        'approvalCardSecretSha256': approvalCardSecretSha256.hex,
+        'verdict': verdict.toJson(),
+      },
     PersonChoseCallSettings(
       :final from,
       :final on,
@@ -151,7 +167,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
       : null;
   final postEndpoint = json.has('postEndpoint')
       ? replacingForeignRefusal(
-          TranslatedEventPart.postEndpoint,
+          Refusal.of(TranslatedEventPart.postEndpoint),
           () => decodePostEndpoint(json.value('postEndpoint')),
         )
       : null;
@@ -174,7 +190,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
         postEndpoint: postEndpoint,
         key: key,
         node: replacingForeignRefusal(
-          TranslatedEventPart.node,
+          Refusal.of(TranslatedEventPart.node),
           () => UserSaid.fromJson(json.object('node')),
         ),
         conversationKind: parsedOrRefused(
@@ -209,7 +225,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
           SourceMessageId.parse,
         ),
         change: replacingForeignRefusal(
-          TranslatedEventPart.change,
+          Refusal.of(TranslatedEventPart.change),
           () => WhatChanged.fromJson(json.object('change')),
         ),
       ),
@@ -225,14 +241,14 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
             key: key,
             joiners: [
               for (final joiner in replacingForeignRefusal(
-                TranslatedEventPart.joiners,
+                Refusal.of(TranslatedEventPart.joiners),
                 () => json.strings('joiners'),
               ))
                 ActorId.parse(joiner) ??
-                    (throw refused(TranslatedEventPart.joiners)),
+                    (throw Refusal.of(TranslatedEventPart.joiners)),
             ],
           ) ??
-          (throw refused(TranslatedEventPart.joinersNonEmpty)),
+          (throw Refusal.of(TranslatedEventPart.joinersNonEmpty)),
       const {'from', 'joiners'},
     ),
     TranslatedEventCase.shownMessageJudged => (
@@ -246,14 +262,27 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
         to: parsedOrRefused(
           json,
           TranslatedEventPart.to,
-          SourceMessageId.parse,
+          ServerAssignedMessageId.parse,
         ),
-        verdict: replacingForeignRefusal(
-          TranslatedEventPart.verdict,
+        approvalCardSecretSha256: parsedOrRefused(
+          json,
+          TranslatedEventPart.approvalCardSecretSha256,
+          ApprovalCardSecretSha256.parse,
+        ),
+        button: switch (replacingForeignRefusal(
+          Refusal.of(TranslatedEventPart.verdict),
           () => VerdictOnShownMessage.fromJson(json.object('verdict')),
-        ),
+        )) {
+          ApprovedVerdict() => CardButton.approve,
+          HeldOffVerdict() => CardButton.refuse,
+          // No button of an approval card makes one, and its inputs could
+          // carry the button's secret into the logbook.
+          ProposedCorrectionVerdict() => throw Refusal.of(
+            TranslatedEventPart.verdict,
+          ),
+        },
       ),
-      const {'from', 'to', 'verdict'},
+      const {'from', 'to', 'approvalCardSecretSha256', 'verdict'},
     ),
     TranslatedEventCase.personChoseCallSettings => () {
       final (settings, effort) = decodeCallSettings(json.raw('settings'));
@@ -309,7 +338,7 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
       'key',
       ...fields,
     }.contains(field)) {
-      throw refused(TranslatedEventPart.translatedEventFields);
+      throw Refusal.of(TranslatedEventPart.translatedEventFields);
     }
   }
   return event;
