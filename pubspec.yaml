@@ -36,11 +36,14 @@ dev_dependencies:
 # https://github.com/intersyntactic/logbook/pull/86 (0.12.0)
 # https://github.com/intersyntactic/model_vocabulary/pull/26 (0.11.1)
 # https://github.com/intersyntactic/node_vocabulary/pull/38 (0.1.1)
+# and, only because conversation needs them:
+# https://github.com/intersyntactic/outcome_vocabulary/pull/19 (0.6.0)
+# https://github.com/intersyntactic/web_request_vocabulary/pull/53 (0.15.0)
 dependency_overrides:
   is_conversation_vocabulary:
     git:
       url: https://github.com/intersyntactic/conversation_vocabulary.git
-      ref: 894e9a57fffb4b6ede845564c394b7361591dcd3
+      ref: a1ef8979a68d95e5ebe0ca85a854d98ae4bc2622
   is_logbook_vocabulary:
     git:
       url: https://github.com/intersyntactic/logbook.git
@@ -54,3 +57,11 @@ dependency_overrides:
     git:
       url: https://github.com/intersyntactic/node_vocabulary.git
       ref: b72c08e2b372c36e44e9b1444f9ef4c65dcf799b
+  is_outcome_vocabulary:
+    git:
+      url: https://github.com/intersyntactic/outcome_vocabulary.git
+      ref: a82e572bfc2dc8f35704537974bb84537f9860c7
+  is_web_request_vocabulary:
+    git:
+      url: https://github.com/intersyntactic/web_request_vocabulary.git
+      ref: 7bc5b3f0d671f054c30616e818ca04ebcf83d338
