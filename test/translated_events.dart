@@ -1,4 +1,6 @@
 // One translated event of each case, for the tests to write and read back.
+import 'dart:typed_data';
+
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
@@ -14,6 +16,8 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
         SourceMessageId,
         UserSaid;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart'
+    show SenderWritableKind;
 import 'package:is_model_vocabulary/is_model_vocabulary.dart'
     show Effort, ModelAndAccount, ModelName;
 import 'package:is_account_vocabulary/is_account_vocabulary.dart' show Account;
@@ -151,3 +155,14 @@ final everyAddressedEvent = <AddressedEvent>[...translatedEvents, closeAsked];
 
 /// A proposal's hash, for an [AcceptedProposal].
 final proposal = ObjectId.parse('b' * 64)!;
+
+/// The entries [encoded] holds; throws if the encoder refused, which these
+/// fixtures never should.
+List<(SenderWritableKind, Uint8List)> entriesOf(
+  EncodedRelayedTranslations encoded,
+) => switch (encoded) {
+  EntriesToWrite(:final entries) => entries,
+  TranslationNamesAnotherPlatform(:final item) => throw StateError(
+    'item $item names another platform',
+  ),
+};

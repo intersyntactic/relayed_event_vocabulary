@@ -7,6 +7,9 @@ tests run.
 
 ## What a relay must do
 
+- Treat `TranslationNamesAnotherPlatform` from `encodeRelayedTranslations`
+  as its translator's bug: log it where someone will see it, since the
+  station would refuse what it names.
 - Write each entry `encodeRelayedTranslations` gives as the start of a
   chain of its own: no previous entry. A logbook entry's id is the sha256
   of its kind, previous and body, so only a chain start makes the same

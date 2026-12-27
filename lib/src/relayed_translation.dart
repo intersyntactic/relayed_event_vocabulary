@@ -185,7 +185,7 @@ final class RelayedTranslation {
         TranslationFormat.fifth => _decodeFifthFormat(json),
         null => throw Refusal.of(RelayedTranslationPart.translationFormat),
       };
-      if (!event.namesOnly(source.platform)) {
+      if (!_namesOnlyItsSource(event, source)) {
         throw Refusal.of(RelayedTranslationPart.platform);
       }
       return EntryRead(
@@ -202,23 +202,55 @@ final class RelayedTranslation {
   }
 }
 
-/// The entries a relay records for [event], translated as [translations]:
-/// one for each [Translated] item, in the delivery's order, each of kind
-/// `<source>-event`, as [RelayedTranslation.read] reads it back. A
-/// [NothingToAdmit] or [Unreadable] item leaves no entry.
+/// What encoding a delivery's translations gave: [EntriesToWrite], or
+/// [TranslationNamesAnotherPlatform], a translator bug, for which nothing is
+/// written.
+sealed class EncodedRelayedTranslations {
+  const EncodedRelayedTranslations();
+}
+
+/// The entries a relay records, in the delivery's order: one for each
+/// [Translated] item, each of kind `<source>-event`. Empty when the
+/// delivery held no event.
 ///
 /// A relay writes each as the start of a chain of its own, naming no
 /// previous entry, and takes the logbook's refusal of a duplicate as
 /// success with that entry's id. An entry's id covers its kind, previous
 /// and body, so only then is the same delivery, sent again, the same
 /// entry.
-List<(SenderWritableKind, Uint8List)> encodeRelayedTranslations(
+final class EntriesToWrite extends EncodedRelayedTranslations {
+  EntriesToWrite._(List<(SenderWritableKind, Uint8List)> entries)
+    : entries = List.unmodifiable(entries);
+
+  final List<(SenderWritableKind, Uint8List)> entries;
+}
+
+/// The translated event at [item] names an address or actor on another
+/// platform than the delivery's source, which [RelayedTranslation.read]
+/// would refuse. The translator is wrong, and no entry of the delivery is
+/// written.
+final class TranslationNamesAnotherPlatform extends EncodedRelayedTranslations {
+  const TranslationNamesAnotherPlatform._(this.item);
+
+  /// The item's position in the delivery's translations.
+  final int item;
+}
+
+/// The entries a relay records for [event], translated as [translations],
+/// as [RelayedTranslation.read] reads each back. A [NothingToAdmit] or
+/// [Unreadable] item leaves no entry. If any translated event fails the
+/// check the reader applies, nothing is encoded.
+EncodedRelayedTranslations encodeRelayedTranslations(
   RelayedEvent event,
   Translations translations,
-) => [
-  for (final translation in translations.items)
-    if (translation case Translated(event: final translated))
-      (
+) {
+  final entries = <(SenderWritableKind, Uint8List)>[];
+  for (final (item, translation) in translations.items.indexed) {
+    if (translation case Translated(event: final translated)) {
+      if (!_namesOnlyItsSource(translated, event.source)) {
+        return TranslationNamesAnotherPlatform._(item);
+      }
+      entries.add((
         event.source.kind,
         utf8.encode(
           jsonEncode(
@@ -229,8 +261,16 @@ List<(SenderWritableKind, Uint8List)> encodeRelayedTranslations(
             }),
           ),
         ),
-      ),
-];
+      ));
+    }
+  }
+  return EntriesToWrite._(entries);
+}
+
+/// The platform check both the encoder and the reader apply: a relay
+/// vouches only for its own platform's addresses and actors.
+bool _namesOnlyItsSource(AddressedEvent event, RelayedEventSource source) =>
+    event.namesOnly(source.platform);
 
 const _translationFormatField = 'translationFormat';
 const _bytesSha256Field = 'relayedEventBytesSha256';

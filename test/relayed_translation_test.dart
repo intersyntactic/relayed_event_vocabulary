@@ -37,9 +37,11 @@ const _deliveredSha256 =
 List<(Kind, Uint8List)> _written(
   Translations translations, {
   Uint8List? delivered,
-}) => encodeRelayedTranslations(
-  RelayedEvent(source: _teams, bytes: delivered ?? _delivered),
-  translations,
+}) => entriesOf(
+  encodeRelayedTranslations(
+    RelayedEvent(source: _teams, bytes: delivered ?? _delivered),
+    translations,
+  ),
 );
 
 Uint8List _bytes(String text) => Uint8List.fromList(utf8.encode(text));
@@ -250,7 +252,7 @@ void main() {
 
   group('a relay vouches only for its own platform', () {
     test('a translation naming another platform\'s address or actor '
-        'anywhere is refused', () {
+        'anywhere is refused, by the encoder and by the reader', () {
       for (final event in [
         _saidAt(address: _slackAddress),
         _saidAt(containing: _slackChannel),
@@ -284,28 +286,44 @@ void main() {
           joiners: [...joined.joiners, _slackPerson],
         )!,
       ]) {
-        final [(kind, body)] = _written(Translations.one(Translated(event)));
         expect(
-          RelayedTranslation.read(_entry, kind, body),
+          encodeRelayedTranslations(
+            RelayedEvent(source: _teams, bytes: _delivered),
+            Translations.of([Translated(said), Translated(event)])!,
+          ),
+          isA<TranslationNamesAnotherPlatform>().having(
+            (r) => r.item,
+            'item',
+            1,
+          ),
+          reason: 'the encoder refuses it, so the relay finds its own bug',
+        );
+        final body = _bytes(
+          jsonEncode(_good.withFields({'event': encodeTranslatedEvent(event)})),
+        );
+        expect(
+          RelayedTranslation.read(_entry, _teams.kind, body),
           _refusedWith("the entry's own platform"),
-          reason: '$event',
+          reason: 'and the reader refuses one written anyway: $event',
         );
       }
     });
 
     test('the same translation from that platform\'s relay reads', () {
       final slack = RelayedEventSource.parse('slack')!;
-      final [(kind, body)] = encodeRelayedTranslations(
-        RelayedEvent(source: slack, bytes: _delivered),
-        Translations.one(
-          Translated(
-            _saidAt(
-              address: _slackAddress,
-              containing: _slackChannel,
-              endpoint: _slackEndpoint,
-              author: _slackPerson,
-              addressedTo: _slackBot,
-              quoted: _slackPerson,
+      final [(kind, body)] = entriesOf(
+        encodeRelayedTranslations(
+          RelayedEvent(source: slack, bytes: _delivered),
+          Translations.one(
+            Translated(
+              _saidAt(
+                address: _slackAddress,
+                containing: _slackChannel,
+                endpoint: _slackEndpoint,
+                author: _slackPerson,
+                addressedTo: _slackBot,
+                quoted: _slackPerson,
+              ),
             ),
           ),
         ),

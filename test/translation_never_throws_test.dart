@@ -19,14 +19,16 @@ final _kind = RelayedEventSource.parse('teams')!.kind;
 
 /// Every entry a relay writes from the fixtures, as plain JSON.
 final _entries = [
-  for (final (_, body) in encodeRelayedTranslations(
-    RelayedEvent(
-      source: RelayedEventSource.parse('teams')!,
-      bytes: Uint8List(0),
+  for (final (_, body) in entriesOf(
+    encodeRelayedTranslations(
+      RelayedEvent(
+        source: RelayedEventSource.parse('teams')!,
+        bytes: Uint8List(0),
+      ),
+      Translations.of([
+        for (final event in everyAddressedEvent) Translated(event),
+      ])!,
     ),
-    Translations.of([
-      for (final event in everyAddressedEvent) Translated(event),
-    ])!,
   ))
     jsonDecode(jsonEncode(JsonObject.decode(utf8.decode(body)))),
 ];

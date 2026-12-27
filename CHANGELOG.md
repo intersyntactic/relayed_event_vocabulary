@@ -8,8 +8,12 @@ is published from.
   `<source>-event`, and its body is one JSON object,
   `{"event": <translated event>, "relayedEventBytesSha256": <hex>,
   "translationFormat": 5}`. `encodeRelayedTranslations(event,
-  translations)` gives one `(kind, body)` for each `Translated` item, in
-  order; `NothingToAdmit` and `Unreadable` items leave none. With no clock
+  translations)` returns `EntriesToWrite`, one `(kind, body)` for each
+  `Translated` item, in order (`NothingToAdmit` and `Unreadable` items
+  leave none), or `TranslationNamesAnotherPlatform` with the item's
+  position when any event fails the reader's platform check, so a relay
+  finds its translator's bug instead of writing an entry the station
+  refuses. Nothing of that delivery is encoded. With no clock
   and no stranger's bytes in it, the same delivery translated again writes
   the same entries. A relay writes each as a chain start and takes the
   logbook's duplicate refusal as success, so a source's retry is held

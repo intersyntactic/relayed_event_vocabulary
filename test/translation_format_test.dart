@@ -19,12 +19,14 @@ final _kind = RelayedEventSource.parse('teams')!.kind;
 
 final _written = JsonObject.decode(
   utf8.decode(
-    encodeRelayedTranslations(
-      RelayedEvent(
-        source: RelayedEventSource.parse('teams')!,
-        bytes: Uint8List(0),
+    entriesOf(
+      encodeRelayedTranslations(
+        RelayedEvent(
+          source: RelayedEventSource.parse('teams')!,
+          bytes: Uint8List(0),
+        ),
+        Translations.one(Translated(said)),
       ),
-      Translations.one(Translated(said)),
     ).single.$2,
   ),
 );
