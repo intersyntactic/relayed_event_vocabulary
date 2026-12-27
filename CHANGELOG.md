@@ -11,7 +11,9 @@ is published from.
   translations)` gives one `(kind, body)` for each `Translated` item, in
   order; `NothingToAdmit` and `Unreadable` items leave none. With no clock
   and no stranger's bytes in it, the same delivery translated again writes
-  the same entries, so a source's retry is held once.
+  the same entries. A relay writes each as a chain start and takes the
+  logbook's duplicate refusal as success, so a source's retry is held
+  once (README, "What a relay must do").
 - `RelayedTranslation` is one event: `entry`, `source`,
   `relayedEventBytesSha256` and `event`. `RelayedTranslation.read` returns
   a `ReadOfRelayedTranslation`: `EntryRead`, `EntryRefused` or

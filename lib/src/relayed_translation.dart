@@ -206,6 +206,12 @@ final class RelayedTranslation {
 /// one for each [Translated] item, in the delivery's order, each of kind
 /// `<source>-event`, as [RelayedTranslation.read] reads it back. A
 /// [NothingToAdmit] or [Unreadable] item leaves no entry.
+///
+/// A relay writes each as the start of a chain of its own, naming no
+/// previous entry, and takes the logbook's refusal of a duplicate as
+/// success with that entry's id. An entry's id covers its kind, previous
+/// and body, so only then is the same delivery, sent again, the same
+/// entry.
 List<(SenderWritableKind, Uint8List)> encodeRelayedTranslations(
   RelayedEvent event,
   Translations translations,

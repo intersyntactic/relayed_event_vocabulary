@@ -4,3 +4,16 @@ A relay's entries: each event its translator made of a delivery, in the
 docking station's terms, naming the delivery by the sha256 of its bytes,
 with the reader the docking station uses and the identity check a relay's
 tests run.
+
+## What a relay must do
+
+- Write each entry `encodeRelayedTranslations` gives as the start of a
+  chain of its own: no previous entry. A logbook entry's id is the sha256
+  of its kind, previous and body, so only a chain start makes the same
+  delivery, sent again, the same entry.
+- Take the logbook's refusal of a duplicate (`AlreadyRecorded` from the
+  client) as success, with that entry's id. That is how a retry is held
+  once: the logbook refuses the second, it never stores it.
+- Name each event's address and key from the delivered bytes alone, and
+  run `compareEventIdentities` in its tests over every path a delivery can
+  take in.
