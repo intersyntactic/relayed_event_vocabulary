@@ -42,4 +42,4 @@ dependency_overrides:
   is_node_vocabulary:
     git:
       url: https://github.com/intersyntactic/node_vocabulary.git
-      ref: 8dd85ffe3802b081c169ddafb3730ed2a5570dbf
+      ref: b72c08e2b372c36e44e9b1444f9ef4c65dcf799b
