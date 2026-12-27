@@ -17,10 +17,15 @@ tests run.
 - Take the logbook's refusal of a duplicate (`AlreadyRecorded` from the
   client) as success, with that entry's id. That is how a retry is held
   once: the logbook refuses the second, it never stores it.
-- Hash the secret an approval card's button brings back before keeping
-  anything of the press, so neither its store nor its entry holds the
-  secret. A press with no well-formed secret is no verdict: log it, without
-  the value, and give `NothingToAdmit`.
+- Hash the secret an approval card's button brings back once, before
+  making the `RelayedEvent`, with `ApprovalCardSecret.parse(text)?.sha256`,
+  and keep only the hash in its bytes. The translator reads that hash with
+  `ApprovalCardSecretSha256.parse`. A hash looks just like a secret, so
+  hashing it again fails nowhere, and no press would ever match its card.
+  The other way round, `ApprovalCardSecretSha256.parse` on the press itself
+  would record the secret.
+- When the press has no well-formed secret, write no entry, and log that
+  it had none, without the value it had.
 - Name each event's address and key from the delivered bytes alone, and
   run `compareEventIdentities` in its tests over every path a delivery can
   take in.

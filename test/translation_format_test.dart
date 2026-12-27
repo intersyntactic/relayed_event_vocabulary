@@ -59,9 +59,7 @@ Map<String, Object?> _writtenShape() {
   for (final event in everyAddressedEvent) {
     final json = encodeTranslatedEvent(event);
     (cases[json.string('case')] ??= {}).addAll(
-      // A verdict's inputs are the person's own JSON, not the entry's shape.
-      _paths(jsonDecode(jsonEncode(json)))
-          .where((path) => !path.startsWith('verdict.inputs.')),
+      _paths(jsonDecode(jsonEncode(json))),
     );
   }
   List<String> sorted(Iterable<String> words) => [...words]..sort();
@@ -195,7 +193,6 @@ const _fifthFormat = <String, Object?>{
       "postEndpoint.platform",
       "to",
       "verdict",
-      "verdict.inputs",
       "verdict.shape",
     ],
   },
@@ -226,11 +223,7 @@ const _fifthFormat = <String, Object?>{
   "nodeShapes": {
     "node": ["UserSaid"],
     "change": ["Deleted", "Edited", "Restored"],
-    "verdict": [
-      "ApprovedVerdict",
-      "HeldOffVerdict",
-      "ProposedCorrectionVerdict",
-    ],
+    "verdict": ["ApprovedVerdict", "HeldOffVerdict"],
   },
 };
 

@@ -24,7 +24,7 @@ enum TranslatedEventPart implements RefusablePart {
   trajectory('trajectory', 'a trajectory id'),
   node('node', 'something said'),
   change('change', 'a change'),
-  verdict('verdict', 'a verdict'),
+  verdict('verdict', 'an approval or a holding off'),
   joiners('joiners', 'a list of actor ids'),
   joinersNonEmpty('joiners', 'a list of one or more'),
   conversationKind('conversationKind', 'a conversation kind'),

@@ -5,7 +5,7 @@ import 'dart:convert';
 
 import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
-    show ConversationKind, encodePostEndpoint;
+    show CardButton, ConversationKind, encodePostEndpoint;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show TrajectoryId;
 import 'package:test/test.dart';
@@ -144,6 +144,7 @@ void main() {
         'message-changed',
         'actors-joined-address',
         'shown-message-judged',
+        'shown-message-judged',
         'person-chose-call-settings',
         'person-asked-to-close-trajectory',
       ],
@@ -232,7 +233,7 @@ void main() {
     expect(decodeTranslatedEvent(JsonObject.of(good)), isA<MessageSaid>());
     final settings = encodeTranslatedEvent(choseSettings);
     final judged = encodeTranslatedEvent(
-      everyAddressedEvent.whereType<ShownMessageJudged>().single,
+      everyAddressedEvent.whereType<ShownMessageJudged>().first,
     );
     final settingsField = settings.object('settings');
     final bad = <Map<String, Object?>, String>{
@@ -266,6 +267,14 @@ void main() {
       for (final to in <Object?>['', 'has space', 'a' * 257, 1, null])
         judged.withFields({'to': to}).asUncheckedMap():
             '`to` is not a message id its server assigned',
+      // No approval card button makes a correction, and what was typed with
+      // one could hold the button's secret.
+      judged.withFields({
+        'verdict': {
+          'shape': 'ProposedCorrectionVerdict',
+          'inputs': {'secret': 'e' * 64},
+        },
+      }).asUncheckedMap(): '`verdict` is not an approval or a holding off',
       // A verdict always holds its button's secret, as a sha256.
       judged.without({'approvalCardSecretSha256'}).asUncheckedMap():
           '`approvalCardSecretSha256` is not a sha256 in lower-case hex',
@@ -299,7 +308,7 @@ void main() {
 
   test('a verdict reads back any id a server gives a post, one character '
       'to 256', () {
-    final judged = everyAddressedEvent.whereType<ShownMessageJudged>().single;
+    final judged = everyAddressedEvent.whereType<ShownMessageJudged>().first;
     for (final id in [
       'a',
       '1700000000.000100',
@@ -321,7 +330,7 @@ void main() {
     // 32 bytes of 0xee, as `printf` and `shasum -a 256` hash them.
     const sha256OfSecret =
         '4d12332c7f14cdaafa2b617b50feec749250000a8d75662c72c8931374176fca';
-    final judged = everyAddressedEvent.whereType<ShownMessageJudged>().single;
+    final judged = everyAddressedEvent.whereType<ShownMessageJudged>().first;
     final json = encodeTranslatedEvent(judged);
     expect(json.raw('approvalCardSecretSha256'), sha256OfSecret);
     expect(jsonEncode(json), isNot(contains('e' * 64)));
@@ -333,5 +342,32 @@ void main() {
         judged.approvalCardSecretSha256,
       ),
     );
+  });
+
+  test('each button writes the verdict it stands for, and reads back as '
+      'that button', () {
+    final judged = everyAddressedEvent.whereType<ShownMessageJudged>();
+    expect(
+      {
+        for (final event in judged)
+          event.button: encodeTranslatedEvent(event)
+              .object('verdict')
+              .string('shape'),
+      },
+      {
+        CardButton.approve: 'ApprovedVerdict',
+        CardButton.refuse: 'HeldOffVerdict',
+      },
+    );
+    for (final event in judged) {
+      expect(
+        decodeTranslatedEvent(encodeTranslatedEvent(event)),
+        isA<ShownMessageJudged>().having(
+          (e) => e.button,
+          'button',
+          event.button,
+        ),
+      );
+    }
   });
 }

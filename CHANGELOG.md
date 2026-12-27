@@ -55,8 +55,9 @@ is published from.
 - Requires is_node_vocabulary ^0.1.1, for `ActorId.source`.
 - `ShownMessageJudged.to` is a `ServerAssignedMessageId`: the id the
   platform's server gave the agent's post, exactly as its posting side
-  records it, so a reader matches a verdict to its own card by equality.
-  It was a `SourceMessageId`. A verdict is no longer an
+  records it. A reader matches it within the trajectory the verdict was
+  admitted onto, never by the id alone, which some platforms repeat across
+  conversations. It was a `SourceMessageId`. A verdict is no longer an
   `EventAboutEarlierMessage`: it names a post, not a message someone said,
   and goes on the trajectory open at its address. `TranslatedEventPart.to`
   says "a message id its server assigned".
@@ -65,13 +66,17 @@ is published from.
   now parsed as a platform name: words of lowercase letters and digits
   joined by single hyphens, at most 32 characters, so `teams-` and
   `teams--x` are no longer sources.
+- `ShownMessageJudged` is a press on an approval card's button. It is built
+  from `button`, conversation's `CardButton`, and `verdict` follows from it:
+  `ApprovedVerdict` or `HeldOffVerdict`, written as before. A
+  `ProposedCorrectionVerdict` is refused: no approval card button makes
+  one, and its inputs could carry the button's secret.
 - `ShownMessageJudged.approvalCardSecretSha256` is required: the sha256 of
   the secret the pressed button brought back, conversation's
-  `ApprovalCardSecretSha256`. The flight director makes a secret for each
-  button of an approval card and accepts only a press whose hash matches.
-  A relay makes it with `ApprovalCardSecret.parse(text)?.sha256`; when that
-  is null the press is no verdict, and the relay logs it, without the
-  value, and records nothing. The secret itself is never in an entry.
+  `ApprovalCardSecretSha256`. Each button of a card has its own secret, and
+  a reader accepts a press only when this is the hash of the pressed
+  button's. The README says how a relay makes it, once. A press with no
+  well-formed secret is no verdict and leaves no entry.
 - Refusals come from is_refusal_vocabulary ^0.2.0: every decoder here
   throws its sealed `Refusal`, made by `Refusal.of` from this package's
   `TranslatedEventPart` or `RelayedTranslationPart`, and `RefusablePart`,

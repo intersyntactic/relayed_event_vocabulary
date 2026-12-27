@@ -76,8 +76,10 @@ final class RelayedEvent {
 
   /// What the relay keeps of the delivery: the bytes as they came, or the
   /// fields its translator reads, where the rest can carry credentials. Only
-  /// the source's translator knows which, and reads them. A copy no one can
-  /// write through.
+  /// the source's translator knows which, and reads them. A press on an
+  /// approval card is never kept as it came: the relay puts the sha256 of
+  /// its button's secret in the secret's place first, since the card may
+  /// still be open while these are kept. A copy no one can write through.
   final Uint8List bytes;
 
   /// The sha256 of [bytes], which each of its translations' entries names.

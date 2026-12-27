@@ -12,6 +12,10 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
         ApprovalCardSecretSha256,
+        ApprovedVerdict,
+        CardButton,
+        HeldOffVerdict,
+        ProposedCorrectionVerdict,
         ConversationKind,
         ServerAssignedMessageId,
         SourceMessageId,
@@ -41,7 +45,7 @@ import 'whether_said_by_a_person.dart';
 const translatedEventNodeShapes = <String, Set<String>>{
   'node': {UserSaid.shapeName},
   'change': WhatChanged.shapeNames,
-  'verdict': VerdictOnShownMessage.shapeNames,
+  'verdict': {ApprovedVerdict.shapeName, HeldOffVerdict.shapeName},
 };
 
 /// [event] as JSON:
@@ -264,10 +268,18 @@ AddressedEvent decodeTranslatedEvent(JsonObject json) {
           TranslatedEventPart.approvalCardSecretSha256,
           ApprovalCardSecretSha256.parse,
         ),
-        verdict: replacingForeignRefusal(
+        button: switch (replacingForeignRefusal(
           Refusal.of(TranslatedEventPart.verdict),
           () => VerdictOnShownMessage.fromJson(json.object('verdict')),
-        ),
+        )) {
+          ApprovedVerdict() => CardButton.approve,
+          HeldOffVerdict() => CardButton.refuse,
+          // No button of an approval card makes one, and its inputs could
+          // carry the button's secret into the logbook.
+          ProposedCorrectionVerdict() => throw Refusal.of(
+            TranslatedEventPart.verdict,
+          ),
+        },
       ),
       const {'from', 'to', 'approvalCardSecretSha256', 'verdict'},
     ),

@@ -10,7 +10,10 @@ import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
     show
         AddressInExternalSystem,
         ApprovalCardSecretSha256,
+        ApprovedVerdict,
+        CardButton,
         ConversationKind,
+        HeldOffVerdict,
         Edited,
         PlatformName,
         PostEndpoint,
@@ -330,16 +333,18 @@ final class ActorsJoinedAddress extends AdmissibleEvent {
   }
 }
 
-/// A person's [verdict] on [to], something the agent posted and showed them,
-/// such as Approve, Not yet or a proposed correction on a card. Named for
-/// what the person said, not for the button, so a Slack button reads the
-/// same.
+/// A person pressed [button] on [to], an approval card the agent posted.
 ///
 /// It names the post, never a turn: the trajectory's crux builds the
-/// annotation, a `NodeApproval`, a `NodeSeenMark` or a `NodeCorrection`,
-/// once it knows which turn [to] showed. A verdict always names who gave
-/// it, since a verdict from no one approves nothing. It goes on the
-/// trajectory open at its address and never starts one.
+/// annotation, a `NodeApproval` or a `NodeSeenMark`, once it knows which
+/// turn [to] showed. It always names who pressed, since a press by no one
+/// approves nothing. It goes on the trajectory open at its address and never
+/// starts one.
+///
+/// A press counts only when all of these hold: [to] is the card posted in
+/// the conversation of the trajectory this was admitted onto,
+/// [approvalCardSecretSha256] is that card's for [button], and [from] may
+/// answer it. This holds what a relay read, not that any of them do.
 final class ShownMessageJudged extends AdmissibleEvent {
   const ShownMessageJudged({
     required super.addressInExternalSystem,
@@ -350,25 +355,32 @@ final class ShownMessageJudged extends AdmissibleEvent {
     required super.key,
     required this.to,
     required this.approvalCardSecretSha256,
-    required this.verdict,
+    required this.button,
   });
 
   @override
   final ActorId from;
 
-  /// The post judged, such as the card, by the id its platform's server
-  /// gave it when the agent posted it: the id the posting side records, so
-  /// a reader matches a verdict to the post it made by equality alone.
+  /// The card, by the id its platform's server gave it when the agent posted
+  /// it, as the posting side records it. On some platforms it is unique only
+  /// within its conversation, so a reader matches it within the trajectory
+  /// this was admitted onto, never by the id alone.
   final ServerAssignedMessageId to;
 
-  /// The sha256 of the secret the pressed button brought back. The flight
-  /// director puts a secret in each button of an approval card and accepts a
-  /// press only when this matches the one it made, so a press can't be made
-  /// up by someone who never saw the card. A press that brings back no
-  /// well-formed secret is no verdict: its relay logs it and records nothing.
+  /// The sha256 of the secret the pressed button brought back. Each button
+  /// of a card has its own secret, so a reader compares this with
+  /// [button]'s: matching either one would let a refusal seen going by
+  /// approve. A press that brings back no well-formed secret is not one of
+  /// these: its relay logs it and records nothing.
   final ApprovalCardSecretSha256 approvalCardSecretSha256;
 
-  final VerdictOnShownMessage verdict;
+  final CardButton button;
+
+  /// What pressing [button] says.
+  VerdictOnShownMessage get verdict => switch (button) {
+    CardButton.approve => const ApprovedVerdict(),
+    CardButton.refuse => const HeldOffVerdict(),
+  };
 }
 
 /// [from] chose [settings] at [effort] for the model calls of the
