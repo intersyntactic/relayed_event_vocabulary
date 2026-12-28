@@ -1,14 +1,16 @@
 // What a translated event holds is a stranger's text, and a refusal's
-// message ends up in logs. These hold that no refusal repeats it: by where
-// refusals are built and passed on, and by planting a marker in each place a
-// sender writes and finding it in no refusal.
+// message ends up in logs. is_lint_rules' no_format_exception_but_refusal
+// holds where a FormatException is built. These hold what the lints allow: a
+// JsonFieldException built or caught here, whose message can name a key the
+// sender wrote, any other exception bound, a type declared as a refusal, and
+// a lint waved through. They also plant a marker in places a sender writes
+// to find it in no refusal.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/token.dart' show Token;
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
@@ -17,48 +19,16 @@ import 'package:test/test.dart';
 
 import 'translated_events.dart';
 
-/// Where [source] breaks the rules on refusals, one line per break: a
-/// `FormatException` or `JsonFieldException` built anywhere, an
-/// `UnreadableForTrajectoryFollowers` built outside `unreadable`, any type
-/// declared as one of these or as a `Refusal`, a catch that binds an
-/// exception other than a `Refusal`, so could pass its message on, and an
-/// `unreadable` call given anything but literal text.
-///
-/// A `Refusal` may be built anywhere: is_refusal_vocabulary makes one only
-/// from an enum's constant words, so none holds sent text.
-///
-/// The text given to `unreadable` may interpolate only the `message` of a
-/// caught `Refusal` and the names in [constants]. A call
-/// with `// no-sent-text: <why>` on its line or the line above is not
-/// checked.
-List<String> refusalBreaks(String source, {Set<String> constants = const {}}) {
+/// Where [source] breaks the rules on refusals that no lint reports, one
+/// line per break: a `JsonFieldException` built anywhere, a catch that binds
+/// anything but a `Refusal`, so could pass its message on, and any type
+/// declared as a `FormatException`, a `JsonFieldException` or a `Refusal`.
+List<String> refusalBreaks(String source) {
   final parsed = parseString(content: source, throwIfDiagnostics: true);
   final found = <String>[];
-  parsed.unit.accept(
-    _RefusalBreakFinder(
-      found,
-      constants: constants,
-      lines: source.split('\n'),
-      lineOf: (offset) => parsed.lineInfo.getLocation(offset).lineNumber,
-    ),
-  );
+  parsed.unit.accept(_RefusalBreakFinder(found));
   return found;
 }
-
-/// The names of the top-level constants [source] declares.
-Set<String> topLevelConstants(String source) => {
-  for (final declaration in parseString(
-    content: source,
-    throwIfDiagnostics: true,
-  ).unit.declarations)
-    if (declaration case TopLevelVariableDeclaration(
-      variables: VariableDeclarationList(
-        keyword: Token(lexeme: 'const'),
-        :final variables,
-      ),
-    ))
-      for (final variable in variables) variable.name.lexeme,
-};
 
 /// The clauses through which a declared type takes on a supertype.
 enum _Clause {
@@ -73,23 +43,14 @@ enum _Clause {
 }
 
 final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
-  _RefusalBreakFinder(
-    this.found, {
-    required this.constants,
-    required this.lines,
-    required this.lineOf,
-  });
+  _RefusalBreakFinder(this.found);
 
   final List<String> found;
-  final Set<String> constants;
-  final List<String> lines;
-  final int Function(int offset) lineOf;
 
   static const _refusalTypes = {
     'FormatException',
     'JsonFieldException',
     'Refusal',
-    'UnreadableForTrajectoryFollowers',
   };
 
   static String _within(AstNode node) =>
@@ -99,18 +60,13 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
       };
 
   void _built(String type, AstNode node) {
-    final builtIn = _within(node);
-    final allowed = switch (type) {
-      'FormatException' || 'JsonFieldException' => false,
-      'Refusal' => true,
-      'UnreadableForTrajectoryFollowers' => builtIn == 'unreadable',
-      _ => true,
-    };
-    if (!allowed) found.add('$type built in $builtIn');
+    if (type == 'JsonFieldException') {
+      found.add('$type built in ${_within(node)}');
+    }
   }
 
   // Without `new` or `const`, the unresolved tree holds the class as an
-  // identifier, in a call (`FormatException(...)`, `checked.X.at(...)`) or
+  // identifier, in a call (`JsonFieldException.at(...)`, `checked.X.at(...)`) or
   // a tear-off (`X.new`), so any use of the name counts, except where it
   // declares a constructor, names an import, or is a doc reference.
   @override
@@ -219,62 +175,6 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
     );
     super.visitExtensionTypeDeclaration(node);
   }
-
-  @override
-  void visitMethodInvocation(MethodInvocation node) {
-    if (node.target == null &&
-        node.methodName.name == 'unreadable' &&
-        !_optedOut(node)) {
-      for (final Argument(argumentExpression: text)
-          in node.argumentList.arguments) {
-        if (!_holdsNoSentText(text)) {
-          found.add('unreadable given ${text.toSource()} in ${_within(node)}');
-        }
-      }
-    }
-    super.visitMethodInvocation(node);
-  }
-
-  bool _optedOut(AstNode node) {
-    final line = lineOf(node.offset);
-    return [
-      lines[line - 1],
-      if (line > 1) lines[line - 2],
-    ].any((l) => l.contains('// no-sent-text:'));
-  }
-
-  bool _holdsNoSentText(Expression text) => switch (text) {
-    SimpleStringLiteral() => true,
-    AdjacentStrings(:final strings) => strings.every(_holdsNoSentText),
-    StringInterpolation(:final elements) => elements.every(
-      (element) => switch (element) {
-        InterpolationString() => true,
-        InterpolationExpression(:final expression) => _named(expression),
-      },
-    ),
-    _ => _named(text),
-  };
-
-  // A constant, or the message of a refusal caught around [expression].
-  bool _named(Expression expression) => switch (expression) {
-    SimpleIdentifier(:final name) => constants.contains(name),
-    PrefixedIdentifier(
-      :final prefix,
-      identifier: SimpleIdentifier(name: 'message'),
-    ) =>
-      _caughtRefusal(prefix.name, expression),
-    _ => false,
-  };
-
-  static bool _caughtRefusal(String name, AstNode node) {
-    for (AstNode? n = node.parent; n != null; n = n.parent) {
-      if (n case CatchClause(:final exceptionType?, :final exceptionParameter?)
-          when exceptionParameter.name.lexeme == name) {
-        return exceptionType.toSource() == 'Refusal';
-      }
-    }
-    return false;
-  }
 }
 
 final _entry = ObjectId.parse('a' * 64)!;
@@ -317,56 +217,40 @@ String? _refusal(Object? Function() decode) {
 }
 
 void main() {
-  test('every refusal in lib/ is a `Refusal`, and only its message is '
-      'passed on', () {
-    final files = [
-      for (final file in Directory('lib').listSync(recursive: true))
-        if (file is File && file.path.endsWith('.dart')) file,
-    ];
-    final constants = {
-      for (final file in files) ...topLevelConstants(file.readAsStringSync()),
-    };
-    final breaks = [
-      for (final file in files)
-        for (final b in refusalBreaks(
-          file.readAsStringSync(),
-          constants: constants,
-        ))
-          '${file.path}: $b',
-    ];
-    expect(breaks, isEmpty);
+  final sources = {
+    for (final file in Directory('lib').listSync(recursive: true))
+      if (file is File && file.path.endsWith('.dart'))
+        file.path: file.readAsStringSync(),
+  };
+
+  test('lib/ builds no JsonFieldException, binds no exception but a Refusal '
+      'and declares no refusal type', () {
+    expect([
+      for (final MapEntry(key: path, value: source) in sources.entries)
+        for (final b in refusalBreaks(source)) '$path: $b',
+    ], isEmpty);
   });
 
-  test('the finder sees each way a refusal rule is broken', () {
+  test('lib/ waves no refusal lint through', () {
+    expect([
+      for (final MapEntry(key: path, value: source) in sources.entries)
+        if (source.contains('refusal-ok:')) path,
+    ], isEmpty);
+  });
+
+  test('the finder sees each catch that binds an exception but a Refusal', () {
     expect(
       refusalBreaks('''
-        f() => FormatException('a');
-        g() => new FormatException('b');
-        h() => const JsonFieldException('c', 'd');
-        n() => JsonFieldException.at(path, 'w');
-        o() => const JsonFieldException.at(path, 'w');
-        p() => core.FormatException('p');
-        q() => new core.FormatException('q');
-        i() => Refusal.of(TranslatedEventPart.key);
-        j() { try {} on FormatException catch (e) {} }
-        k() { try {} catch (e) {} }
-        l() { try {} on Refusal catch (e) {} }
-        m() { try {} on FormatException {} }
-        class Leaky extends FormatException {}
-        final class Refusal extends FormatException {}
+        a() { try {} on FormatException catch (e) {} }
+        b() { try {} on JsonFieldException catch (e) {} }
+        c() { try {} catch (e) {} }
+        d() { try {} on Refusal catch (e) {} }
+        e() { try {} on FormatException {} }
       '''),
       [
-        'FormatException built in f',
-        'FormatException built in g',
-        'JsonFieldException built in h',
-        'JsonFieldException built in n',
-        'JsonFieldException built in o',
-        'FormatException built in p',
-        'FormatException built in q',
-        'catch binds a FormatException in j',
-        'catch binds a anything in k',
-        'Leaky extends FormatException',
-        'Refusal extends FormatException',
+        'catch binds a FormatException in a',
+        'catch binds a JsonFieldException in b',
+        'catch binds a anything in c',
       ],
     );
   });
@@ -382,7 +266,6 @@ void main() {
         mixin F implements JsonFieldException {}
         enum G implements FormatException { g }
         extension type H(FormatException e) implements FormatException {}
-        final class I extends UnreadableForTrajectoryFollowers {}
         class J implements Exception {}
         final class Refusal extends FormatException {}
       '''),
@@ -395,75 +278,31 @@ void main() {
         'F implements JsonFieldException',
         'G implements FormatException',
         'H implements FormatException',
-        'I extends UnreadableForTrajectoryFollowers',
         'Refusal extends FormatException',
       ],
     );
   });
 
-  test('the finder sees text that may be sent reach `unreadable`', () {
-    expect(
-      refusalBreaks(
-        constants: {'field'},
-        r'''
-        a() => unreadable('literal');
-        b() => unreadable('adjacent ' 'literals');
-        c() => unreadable('`$field` names a constant');
-        d() { try {} on Refusal catch (e) {
-          return unreadable(e.message);
-        } }
-        e() { try {} on Refusal catch (e) {
-          return unreadable('wrapped: ${e.message}');
-        } }
-        f(json) => unreadable('`${json.raw('kind')}` is no kind');
-        g(json) => unreadable(json.raw('kind'));
-        h(String sent) => unreadable('says $sent');
-        i() { try {} on FormatException catch (e) {
-          return unreadable(e.message);
-        } }
-        j(e) => unreadable(e.message);
-        k(json) => unreadable('a' '$json');
-        // no-sent-text: these are the names of fields, not their values.
-        l(fields) => unreadable('${fields.join(', ')}');
-        m(json) => UnreadableForTrajectoryFollowers(json);
-        unreadable(why) => UnreadableForTrajectoryFollowers(why);
-      ''',
-      ),
-      [
-        "unreadable given '`\${json.raw('kind')}` is no kind' in f",
-        "unreadable given json.raw('kind') in g",
-        "unreadable given 'says \$sent' in h",
-        'catch binds a FormatException in i',
-        'unreadable given e.message in i',
-        'unreadable given e.message in j',
-        "unreadable given 'a' '\$json' in k",
-        'UnreadableForTrajectoryFollowers built in m',
-      ],
-    );
+  test('the finder sees every spelling that names the exception it builds or '
+      'tears off', () {
+    final spellings = [
+      for (final keyword in ['', 'new ', 'const '])
+        for (final prefix in ['', 'checked.'])
+          for (final constructor in ['', '.at'])
+            '$keyword${prefix}JsonFieldException$constructor(a, b)',
+    ];
+    spellings.addAll([
+      'JsonFieldException.at',
+      'checked.JsonFieldException.at',
+      'JsonFieldException.new',
+    ]);
+    expect([
+      for (final spelling in spellings)
+        if (!refusalBreaks('f() => $spelling;')
+            .contains('JsonFieldException built in f'))
+          spelling,
+    ], isEmpty);
   });
-
-  test(
-    'the finder sees every spelling of building or tearing off an exception',
-    () {
-      final spellings = [
-        for (final keyword in ['', 'new ', 'const '])
-          for (final prefix in ['', 'checked.'])
-            for (final constructor in ['', '.at'])
-              '$keyword${prefix}JsonFieldException$constructor(a, b)',
-      ];
-      spellings.addAll([
-        'JsonFieldException.at',
-        'checked.JsonFieldException.at',
-        'JsonFieldException.new',
-      ]);
-      expect([
-        for (final spelling in spellings)
-          if (!refusalBreaks('f() => $spelling;')
-              .contains('JsonFieldException built in f'))
-            spelling,
-      ], isEmpty);
-    },
-  );
 
   test('no refusal repeats what a sender wrote', () {
     final translated = encodeTranslatedEvent(said);
