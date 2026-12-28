@@ -3,8 +3,8 @@
 // holds where a FormatException is built. These hold what the lints allow: a
 // JsonFieldException built or caught here, whose message can name a key the
 // sender wrote, any other exception bound, a type declared as a refusal, and
-// a lint waved through. They also plant a marker in places a sender writes
-// to find it in no refusal.
+// a lint waved through. They also plant a marker in every field of every
+// entry to find it in no refusal.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -12,8 +12,9 @@ import 'dart:typed_data';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:checked_json/checked_json.dart' show JsonObject;
 import 'package:is_content_id/is_content_id.dart' show ObjectId;
+import 'package:is_refusal_vocabulary/is_refusal_vocabulary.dart'
+    show RefusablePart, Refusal;
 import 'package:is_relayed_event_vocabulary/is_relayed_event_vocabulary.dart';
 import 'package:test/test.dart';
 
@@ -179,40 +180,73 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
 
 final _entry = ObjectId.parse('a' * 64)!;
 final _kind = RelayedEventSource.parse('teams')!.kind;
-final _written = JsonObject.decode(
-  utf8.decode(
-    entriesOf(
-      encodeRelayedTranslations(
-        RelayedEvent(
-          source: RelayedEventSource.parse('teams')!,
-          bytes: Uint8List(0),
-        ),
-        Translations.one(Translated(said)),
+
+/// Every entry a relay writes from the fixtures, as plain JSON.
+final _entries = [
+  for (final (_, body) in entriesOf(
+    encodeRelayedTranslations(
+      RelayedEvent(
+        source: RelayedEventSource.parse('teams')!,
+        bytes: Uint8List(0),
       ),
-    ).single.$2,
-  ),
+      Translations.of([
+        for (final event in [...everyAddressedEvent, _acceptedProposal])
+          Translated(event),
+      ])!,
+    ),
+  ))
+    jsonDecode(utf8.decode(body)),
+];
+
+/// [choseSettings], chosen by accepting a proposal.
+final _acceptedProposal = PersonChoseCallSettings(
+  addressInExternalSystem: choseSettings.addressInExternalSystem,
+  containingAddress: choseSettings.containingAddress,
+  addressedTo: choseSettings.addressedTo,
+  postEndpoint: choseSettings.postEndpoint,
+  from: choseSettings.from,
+  key: choseSettings.key,
+  on: choseSettings.on,
+  settings: choseSettings.settings,
+  effort: choseSettings.effort,
+  how: AcceptedProposal(proposal),
 );
 
 /// [entry] read as the docking station reads it.
-ReadOfRelayedTranslation? _readEntry(JsonObject entry) =>
-    RelayedTranslation.read(
-      _entry,
-      _kind,
-      Uint8List.fromList(utf8.encode(jsonEncode(entry))),
-    );
+ReadOfRelayedTranslation? _readEntry(String entry) =>
+    RelayedTranslation.read(_entry, _kind, utf8.encode(entry));
 
 const _sent = 'SENT-TEXT-7f3a';
 
-/// The message of what [decode] throws or the refusal it returns; null
-/// when it reads.
-String? _refusal(Object? Function() decode) {
-  try {
-    return switch (decode()) {
-      EntryRefused(:final refusal) => refusal.message,
-      _ => null,
-    };
-  } on FormatException catch (e) {
-    return e.message;
+/// What a sender could put in place of any value: the marker as a string
+/// some readers take and as one none do, on another platform, as a key and
+/// in a list; and an empty list, which holds no marker but is refused.
+const _planted = <Object?>[
+  _sent,
+  '$_sent \u0000',
+  'slack:$_sent',
+  {_sent: 1},
+  [_sent],
+  <Object?>[],
+];
+
+/// [json] with each of [_planted] in place of each value inside it, at any
+/// depth, and with the marker added as a key to each object.
+Iterable<Object?> _plantedIn(Object? json) sync* {
+  switch (json) {
+    case final Map<String, Object?> map:
+      yield {...map, _sent: 1};
+      for (final MapEntry(:key, :value) in map.entries) {
+        for (final planted in _planted.followedBy(_plantedIn(value))) {
+          yield {...map, key: planted};
+        }
+      }
+    case final List<Object?> list:
+      for (final (at, value) in list.indexed) {
+        for (final planted in _planted.followedBy(_plantedIn(value))) {
+          yield [...list]..[at] = planted;
+        }
+      }
   }
 }
 
@@ -304,130 +338,33 @@ void main() {
     ], isEmpty);
   });
 
-  test('no refusal repeats what a sender wrote', () {
-    final translated = encodeTranslatedEvent(said);
-    final settings = encodeTranslatedEvent(choseSettings);
-    final settingsField = settings.object('settings');
-    JsonObject about<T extends AdmissibleEvent>() =>
-        encodeTranslatedEvent(translatedEvents.whereType<T>().first);
-
-    final refusals = <String, String?>{
-      'event case': _refusal(
-        () => decodeTranslatedEvent(translated.withFields({'case': _sent})),
-      ),
-      'said by a person': _refusal(
-        () =>
-            decodeTranslatedEvent(translated.withFields({'byAPerson': _sent})),
-      ),
-      'event key': _refusal(
-        () => decodeTranslatedEvent(translated.withFields({_sent: 1})),
-      ),
-      'said node shape': _refusal(
-        () => decodeTranslatedEvent(
-          translated.withFields({
-            'node': {'shape': _sent},
-          }),
-        ),
-      ),
-      'said node key': _refusal(
-        () => decodeTranslatedEvent(
-          translated.withFields({
-            'node': translated.object('node').withFields({_sent: 1}),
-          }),
-        ),
-      ),
-      'change shape': _refusal(
-        () => decodeTranslatedEvent(
-          about<MessageChanged>().withFields({
-            'change': {'shape': _sent},
-          }),
-        ),
-      ),
-      'verdict shape': _refusal(
-        () => decodeTranslatedEvent(
-          about<ShownMessageJudged>().withFields({
-            'verdict': {'shape': _sent},
-          }),
-        ),
-      ),
-      'event post endpoint': _refusal(
-        () => decodeTranslatedEvent(
-          translated.withFields({
-            'postEndpoint': {_sent: 1},
-          }),
-        ),
-      ),
-      'choice how': _refusal(
-        () => decodeTranslatedEvent(settings.withFields({'how': _sent})),
-      ),
-      'choice how object': _refusal(
-        () => decodeTranslatedEvent(
-          settings.withFields({
-            'how': {_sent: 1},
-          }),
-        ),
-      ),
-      'choice account': _refusal(
-        () => decodeTranslatedEvent(
-          settings.withFields({
-            'settings': settingsField.withFields({'account': _sent}),
-          }),
-        ),
-      ),
-      'choice model': _refusal(
-        () => decodeTranslatedEvent(
-          settings.withFields({
-            'settings': settingsField.withFields({
-              'model': '$_sent with spaces',
-            }),
-          }),
-        ),
-      ),
-      'choice settings key': _refusal(
-        () => decodeTranslatedEvent(
-          settings.withFields({
-            'settings': settingsField.withFields({_sent: 1}),
-          }),
-        ),
-      ),
-      'verdict card secret': _refusal(
-        () => decodeTranslatedEvent(
-          about<ShownMessageJudged>().withFields({
-            'approvalCardSecretSha256': _sent,
-          }),
-        ),
-      ),
-      'entry key': _refusal(() => _readEntry(_written.withFields({_sent: 1}))),
-      'entry bytes sha256': _refusal(
-        () =>
-            _readEntry(_written.withFields({'relayedEventBytesSha256': _sent})),
-      ),
-      'entry event word': _refusal(
-        () => _readEntry(_written.withFields({'event': _sent})),
-      ),
-      'entry translated event': _refusal(
-        () => _readEntry(
-          _written.withFields({
-            'event': translated.withFields({'case': _sent}),
-          }),
-        ),
-      ),
-      'entry not JSON': _refusal(
-        () => RelayedTranslation.read(
-          _entry,
-          _kind,
-          Uint8List.fromList(utf8.encode('{"$_sent"')),
-        ),
-      ),
-    };
+  test('no refusal repeats what a sender wrote, whichever part it '
+      'refuses', () {
+    final refusals = <String>{};
+    for (final text in [
+      for (final entry in _entries)
+        for (final planted in _plantedIn(entry)) jsonEncode(planted),
+      '{"$_sent"',
+      '"$_sent"',
+    ]) {
+      // read turns only a Refusal into EntryRefused, so anything else a
+      // decoder throws fails here.
+      if (_readEntry(text) case EntryRefused(:final refusal)) {
+        refusals.add(refusal.message);
+        expect(refusal.toString(), isNot(contains(_sent)), reason: text);
+        expect(refusal.source, isNull, reason: text);
+      }
+    }
     expect(
-      refusals.entries.where((r) => r.value == null).map((r) => r.key),
+      [
+        for (final part in <RefusablePart>[
+          ...TranslatedEventPart.values,
+          ...RelayedTranslationPart.values,
+        ])
+          if (!refusals.contains(Refusal.of(part).message)) part,
+      ],
       isEmpty,
-      reason: 'each of these must be refused for the test to mean anything',
+      reason: 'each part must be refused here for this to say anything of it',
     );
-    expect({
-      for (final MapEntry(:key, :value) in refusals.entries)
-        if (value!.contains(_sent)) key: value,
-    }, isEmpty);
   });
 }
