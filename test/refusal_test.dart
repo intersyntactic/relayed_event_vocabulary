@@ -1,9 +1,10 @@
 // What a translated event holds is a stranger's text, and a refusal's
 // message ends up in logs. is_lint_rules' no_format_exception_but_refusal
-// and no_bound_catch_but_refusal hold where refusals are built and caught.
-// These hold what those don't report, a JsonFieldException built here and a
-// type declared as a refusal, and plant a marker in each place a sender
-// writes to find it in no refusal.
+// holds where a FormatException is built. These hold what the lints allow: a
+// JsonFieldException built or caught here, whose message can name a key the
+// sender wrote, any other exception bound, a type declared as a refusal, and
+// a lint waved through. They also plant a marker in places a sender writes
+// to find it in no refusal.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -19,7 +20,8 @@ import 'package:test/test.dart';
 import 'translated_events.dart';
 
 /// Where [source] breaks the rules on refusals that no lint reports, one
-/// line per break: a `JsonFieldException` built anywhere, and any type
+/// line per break: a `JsonFieldException` built anywhere, a catch that binds
+/// anything but a `Refusal`, so could pass its message on, and any type
 /// declared as a `FormatException`, a `JsonFieldException` or a `Refusal`.
 List<String> refusalBreaks(String source) {
   final parsed = parseString(content: source, throwIfDiagnostics: true);
@@ -86,6 +88,15 @@ final class _RefusalBreakFinder extends RecursiveAstVisitor<void> {
     if (type.importPrefix case final prefix?) _built(prefix.name.lexeme, node);
     _built(type.name.lexeme, node);
     super.visitInstanceCreationExpression(node);
+  }
+
+  @override
+  void visitCatchClause(CatchClause node) {
+    final caught = node.exceptionType?.toSource();
+    if (node.exceptionParameter != null && caught != 'Refusal') {
+      found.add('catch binds a ${caught ?? 'anything'} in ${_within(node)}');
+    }
+    super.visitCatchClause(node);
   }
 
   // A type is a refusal whichever clause names one, so each is read.
@@ -206,13 +217,42 @@ String? _refusal(Object? Function() decode) {
 }
 
 void main() {
-  test('lib/ builds no JsonFieldException and declares no refusal type', () {
+  final sources = {
+    for (final file in Directory('lib').listSync(recursive: true))
+      if (file is File && file.path.endsWith('.dart'))
+        file.path: file.readAsStringSync(),
+  };
+
+  test('lib/ builds no JsonFieldException, binds no exception but a Refusal '
+      'and declares no refusal type', () {
     expect([
-      for (final file in Directory('lib').listSync(recursive: true))
-        if (file is File && file.path.endsWith('.dart'))
-          for (final b in refusalBreaks(file.readAsStringSync()))
-            '${file.path}: $b',
+      for (final MapEntry(key: path, value: source) in sources.entries)
+        for (final b in refusalBreaks(source)) '$path: $b',
     ], isEmpty);
+  });
+
+  test('lib/ waves no refusal lint through', () {
+    expect([
+      for (final MapEntry(key: path, value: source) in sources.entries)
+        if (source.contains('refusal-ok:')) path,
+    ], isEmpty);
+  });
+
+  test('the finder sees each catch that binds an exception but a Refusal', () {
+    expect(
+      refusalBreaks('''
+        a() { try {} on FormatException catch (e) {} }
+        b() { try {} on JsonFieldException catch (e) {} }
+        c() { try {} catch (e) {} }
+        d() { try {} on Refusal catch (e) {} }
+        e() { try {} on FormatException {} }
+      '''),
+      [
+        'catch binds a FormatException in a',
+        'catch binds a JsonFieldException in b',
+        'catch binds a anything in c',
+      ],
+    );
   });
 
   test('the finder sees each way a type becomes a refusal', () {
@@ -243,28 +283,26 @@ void main() {
     );
   });
 
-  test(
-    'the finder sees every spelling of building or tearing off an exception',
-    () {
-      final spellings = [
-        for (final keyword in ['', 'new ', 'const '])
-          for (final prefix in ['', 'checked.'])
-            for (final constructor in ['', '.at'])
-              '$keyword${prefix}JsonFieldException$constructor(a, b)',
-      ];
-      spellings.addAll([
-        'JsonFieldException.at',
-        'checked.JsonFieldException.at',
-        'JsonFieldException.new',
-      ]);
-      expect([
-        for (final spelling in spellings)
-          if (!refusalBreaks('f() => $spelling;')
-              .contains('JsonFieldException built in f'))
-            spelling,
-      ], isEmpty);
-    },
-  );
+  test('the finder sees every spelling that names the exception it builds or '
+      'tears off', () {
+    final spellings = [
+      for (final keyword in ['', 'new ', 'const '])
+        for (final prefix in ['', 'checked.'])
+          for (final constructor in ['', '.at'])
+            '$keyword${prefix}JsonFieldException$constructor(a, b)',
+    ];
+    spellings.addAll([
+      'JsonFieldException.at',
+      'checked.JsonFieldException.at',
+      'JsonFieldException.new',
+    ]);
+    expect([
+      for (final spelling in spellings)
+        if (!refusalBreaks('f() => $spelling;')
+            .contains('JsonFieldException built in f'))
+          spelling,
+    ], isEmpty);
+  });
 
   test('no refusal repeats what a sender wrote', () {
     final translated = encodeTranslatedEvent(said);
